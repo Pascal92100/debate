@@ -18,8 +18,8 @@ const reasons = new Set([
   "❌ Aggressive"
 ]);
 
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export async function POST(request: Request, { params }: { params: Promise<{ debateId: string }> }) {
+  const { debateId } = await params;
   const body = await request.json().catch(() => null);
   if (!body || typeof body.messageId !== "string" || typeof body.reason !== "string" || !reasons.has(body.reason)) {
     return NextResponse.json({ error: "Invalid message or report reason." }, { status: 400 });
@@ -30,7 +30,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const profiles = await listProfiles();
   const profile = profiles.find((item) => item.kind === "individual" && item.accountId === accountId && (typeof body.profileId === "string" ? item.id === body.profileId : true));
   if (!profile) return NextResponse.json({ error: "Create a profile before reporting." }, { status: 400 });
-  const report = await toggleDebateReport(id, body.messageId, body.reason, profile.id);
+  const report = await toggleDebateReport(debateId, body.messageId, body.reason, profile.id);
   if (!report) return NextResponse.json({ error: "Debate message not found." }, { status: 404 });
   return NextResponse.json(report);
 }

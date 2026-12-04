@@ -5,8 +5,8 @@ import { listProfiles } from "@/lib/social";
 
 export const runtime = "nodejs";
 
-export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export async function POST(request: Request, { params }: { params: Promise<{ debateId: string }> }) {
+  const { debateId } = await params;
   const body = await request.json().catch(() => null);
   if (!body || typeof body.argumentId !== "string" || typeof body.evaluation !== "string") {
     return NextResponse.json({ error: "Choose an evaluation for a debate paragraph." }, { status: 400 });
@@ -17,7 +17,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const profile = (await listProfiles()).find((item) => item.kind === "individual" && item.accountId === accountId && (typeof body.profileId === "string" ? item.id === body.profileId : true));
   if (!profile) return NextResponse.json({ error: "Create an individual profile before evaluating a paragraph." }, { status: 400 });
   try {
-    const result = await toggleArgumentEvaluation(id, body.argumentId, profile.id, body.evaluation);
+    const result = await toggleArgumentEvaluation(debateId, body.argumentId, profile.id, body.evaluation);
     if (!result) return NextResponse.json({ error: "Debate paragraph not found." }, { status: 404 });
     return NextResponse.json(result);
   } catch {

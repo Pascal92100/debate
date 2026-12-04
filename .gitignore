@@ -6,3 +6,14 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 token.txt
+*.pdf
+SAVE
+.vscode
+.DS_Store
+database/debate-argument-evaluations.sql
+database/debate-argument-reports.sql
+database/debate-argument-statuses.sql
+database/liste-comptes.sql
+database/update.sql
+remarques.txt
+specification.md

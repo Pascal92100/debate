@@ -7,7 +7,7 @@ import { contextThemeAccess, descriptionRelationships, descriptionThemeAccess, d
 import { ContentFilterOption, contentFilters } from "@/components/profile-create-form";
 export { contextThemeAccess, descriptionRelationships, descriptionThemeAccess, descriptionThemes, relationshipStatusOptions } from "@/lib/profile-description-taxonomy";
 
-const visibilityDurations = [["permanent", "Until switched off"], ["1h", "1 hour"], ["1d", "1 day"], ["1w", "1 week"]] as const;
+const visibilityDurations = [["permanent", "Permanent"], ["1h", "1 hour"], ["1d", "1 day"], ["1w", "1 week"]] as const;
 
 const identityFields: Array<[string, string, string]> = [
   ["firstName", "First name / pseudonym", "text"],
