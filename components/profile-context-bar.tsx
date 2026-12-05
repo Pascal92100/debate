@@ -8,9 +8,9 @@ export function ProfileContextBar({ profile, profiles, allowAvatarEdit = false }
     ? (profile.ownMembers ?? []).map((id) => profiles.find((item) => item.id === id)).filter((item): item is SocialProfile => Boolean(item))
     : [];
   return <div className="profile-context-bar" aria-label="Current profile">
-    {allowAvatarEdit ? <ProfileAvatarEditor profileId={profile.id} profileName={profile.name} initialAvatarUrl={profile.avatarUrl} /> : <EntityAvatar className="social-avatar profile-context-avatar" name={profile.name} avatarUrl={profile.avatarUrl} fallback={profile.avatar} />}
-    <span>{profile.kind === "meta" ? "Meta-profile" : "Profile"}:</span>
-    <strong>{profile.name}</strong>
+    {allowAvatarEdit
+      ? <ProfileAvatarEditor profileId={profile.id} profileName={profile.name} initialAvatarUrl={profile.avatarUrl}><div className="profile-context-copy"><span>{profile.kind === "meta" ? "Meta-profile" : "Profile"}:</span><strong>{profile.name}</strong></div></ProfileAvatarEditor>
+      : <><EntityAvatar className="social-avatar profile-context-avatar" name={profile.name} avatarUrl={profile.avatarUrl} fallback={profile.avatar} /><div className="profile-context-copy"><span>{profile.kind === "meta" ? "Meta-profile" : "Profile"}:</span><strong>{profile.name}</strong></div></>}
     {own.length > 0 && <span>· your {own.length > 1 ? "profiles" : "profile"}: {own.map((member, index) => <span key={member.id}>{index > 0 && ", "}<Link href={`/circle/profiles/${encodeURIComponent(member.id)}`}><strong>{member.name}</strong></Link></span>)}</span>}
   </div>;
 }

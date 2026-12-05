@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 import { useRouter } from "next/navigation";
 import { EntityAvatar } from "@/components/avatar-picker";
 import { AvatarPicker } from "@/components/avatar-picker";
 
-export function ProfileAvatarEditor({ profileId, profileName, initialAvatarUrl }: { profileId: string; profileName: string; initialAvatarUrl?: string | null }) {
+export function ProfileAvatarEditor({ profileId, profileName, initialAvatarUrl, children }: { profileId: string; profileName: string; initialAvatarUrl?: string | null; children?: ReactNode }) {
   const router = useRouter();
   const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl ?? null);
   const [error, setError] = useState("");
@@ -27,5 +27,5 @@ export function ProfileAvatarEditor({ profileId, profileName, initialAvatarUrl }
   }
 
   const publicHref = `/circle/profiles/${encodeURIComponent(profileId)}?view=public&from=${encodeURIComponent(profileId)}&returnTo=${encodeURIComponent(`/circle/profiles/${profileId}`)}`;
-  return <div className="profile-avatar-editor"><EntityAvatar className="social-avatar social-avatar-large profile-live-avatar" name={profileName} avatarUrl={avatarUrl} href={publicHref} /><AvatarPicker profileId={profileId} value={avatarUrl} onChange={(url) => void save(url)} showPreview={false} />{error && <span className="form-error" role="alert">{error}</span>}</div>;
+  return <div className="profile-avatar-editor"><EntityAvatar className="social-avatar social-avatar-large profile-live-avatar" name={profileName} avatarUrl={avatarUrl} href={publicHref} /><div className="profile-avatar-details">{children}<AvatarPicker profileId={profileId} value={avatarUrl} onChange={(url) => void save(url)} showPreview={false} />{error && <span className="form-error" role="alert">{error}</span>}</div></div>;
 }

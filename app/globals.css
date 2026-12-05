@@ -228,11 +228,16 @@ h1, .serif { font-family: "Newsreader", Georgia, serif; font-weight: 500; }
 .meta-profile-account-card-copy > span { color: var(--green); font-size: 10px; font-weight: 700; overflow-wrap: anywhere; }
 .profile-context-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 6px 10px; border: 1px solid var(--line); background: var(--surface); font-size: 10px; color: var(--muted); }
 .profile-context-bar strong { color: var(--ink); }
-.profile-context-bar .profile-avatar-editor .avatar-picker { gap: 5px; }
-.profile-context-bar .profile-live-avatar { width: 30px; height: 30px; font-size: 10px; }
+.profile-context-bar { gap: 10px; padding: 8px 10px; }
+.profile-context-copy { display: flex; min-width: 0; align-items: baseline; gap: 5px; }
+.profile-context-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-avatar-editor { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.profile-context-bar .profile-live-avatar { width: 56px; height: 56px; font-size: 16px; }
+.profile-avatar-details { display: grid; min-width: 0; justify-items: start; gap: 3px; }
+.profile-context-bar .avatar-picker { gap: 0; }
 .profile-context-bar .avatar-picker-actions { gap: 5px; }
-.profile-context-bar .avatar-picker-actions .button-secondary { min-height: 27px; padding: 0 7px; font-size: 9px; }
-.profile-context-bar .avatar-picker-actions .text-action { font-size: 9px; }
+.profile-context-bar .avatar-picker-actions .button-secondary { min-height: 24px; padding: 0 6px; font-size: 9px; }
+.profile-context-bar .avatar-picker-actions .text-action, .profile-context-bar .avatar-picker-preview { display: none; }
 .social-avatar-large { width: 46px; height: 46px; }
 .social-profile-card h2 { margin: 0 0 3px; font-family: "Newsreader", Georgia, serif; font-size: 18px; font-weight: 500; }
 .social-profile-card p { margin: 0 0 3px; color: var(--muted); font-size: 10px; }
@@ -249,17 +254,17 @@ h1, .serif { font-family: "Newsreader", Georgia, serif; font-weight: 500; }
 .avatar-picker-actions .button-secondary { min-height: 31px; padding: 0 9px; font-size: 10px; }
 .profile-avatar-column { display: grid; justify-items: start; gap: 7px; }
 .profile-avatar-editor .avatar-picker-preview { display: none; }
-.description-editor-identity { display: flex; min-width: 0; align-items: center; gap: 12px; }
+.description-editor-identity { display: flex; min-width: 0; align-items: center; gap: 8px; }
 .description-editor-identity > p { margin: 0; }
-.description-editor-identity .avatar-picker { flex: none; }
 .circle-avatar-edit .avatar-picker-preview { width: 48px; height: 48px; }
 .profile-create-form .social-form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .profile-create-form .social-check-field { display: flex; align-items: center; gap: 8px; color: var(--ink); }
 .profile-create-form .social-check-field input { width: auto; }
 .descriptions-intro { max-width: 720px; margin: 15px 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
 .description-profile-choice { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; color: var(--ink); text-decoration: none; }
-.description-editor { display: grid; gap: 12px; margin: 20px 0 50px; }
-.description-editor-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.description-editor { display: grid; gap: 8px; margin: 4px 0 50px; }
+.description-editor > .notice { margin: 0 0 2px; }
+.description-editor-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 5px 0 8px; border-bottom: 1px solid var(--line); }
 .description-editor-heading h2 { margin: 0 0 5px; font-family: "Newsreader", Georgia, serif; font-size: 28px; font-weight: 500; }
 .description-editor-heading p:last-child { margin: 0; color: var(--muted); font-size: 11px; }
 .description-editor-heading .button-primary, .description-save-bottom .button-primary { min-height: 36px; font-size: 10px; }
@@ -617,8 +622,8 @@ h1, .serif { font-family: "Newsreader", Georgia, serif; font-weight: 500; }
 .profile-activity-item p, .profile-activity-item small { margin: 5px 0 0; color: var(--muted); font-size: 9px; line-height: 1.45; }
 .profile-activity-item a { color: var(--green); font-size: 9px; font-weight: 700; }
 .description-profile-choice { text-decoration: none; }
-.description-editor { display: grid; gap: 12px; margin: 20px 0 50px; }
-.description-editor-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.description-editor { display: grid; gap: 8px; margin: 4px 0 50px; }
+.description-editor-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding: 5px 0 8px; border-bottom: 1px solid var(--line); }
 .description-editor-heading h2 { margin: 0 0 5px; font-family: "Newsreader", Georgia, serif; font-size: 28px; font-weight: 500; }
 .description-editor-heading p:last-child { margin: 0; color: var(--muted); font-size: 11px; }
 .description-editor-heading .button-primary, .description-save-bottom .button-primary { min-height: 36px; font-size: 10px; }
