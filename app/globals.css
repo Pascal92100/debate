@@ -197,14 +197,19 @@ h1, .serif { font-family: "Newsreader", Georgia, serif; font-weight: 500; }
 .circle-create-form > label textarea { min-height: 54px; }
 .circle-form-action { display: flex; align-items: flex-end; justify-content: flex-end; }
 .circle-directory { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.circle-directory-card { display: flex; min-height: 190px; flex-direction: column; padding: 15px; border: 1px solid var(--line); background: var(--surface); }
-.circle-directory-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+.circle-directory-card { display: flex; min-width: 0; flex-direction: column; padding: 10px; border: 1px solid var(--line); background: var(--surface); }
+.circle-directory-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 7px; }
+.circle-avatar-row { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.circle-avatar-row .circle-large-initial { flex: none; }
+.circle-avatar-edit { min-width: 0; }
+.circle-avatar-edit .avatar-picker-actions .button-secondary { min-height: 27px; padding: 0 7px; font-size: 9px; }
+.circle-avatar-edit .form-error { margin: 3px 0 0; }
 .circle-large-initial { display: inline-grid; width: 42px; height: 42px; overflow: hidden; place-items: center; background: var(--pale-green); color: var(--green); font-family: "Newsreader", Georgia, serif; font-size: 20px; }
 .visibility-mark { color: var(--muted); font-size: 9px; }
 .circle-directory-card .eyebrow { margin-bottom: 5px; font-size: 9px; }
 .circle-directory-card h2 { margin: 0 0 6px; font-family: "Newsreader", Georgia, serif; font-size: 21px; font-weight: 500; }
 .circle-directory-card > p:not(.eyebrow) { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
-.circle-card-footer { display: flex; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 17px; color: var(--muted); font-size: 9px; }
+.circle-card-footer { display: flex; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; color: var(--muted); font-size: 9px; }
 .circle-card-footer a { color: var(--green); font-weight: 700; }
 .social-profile-directory { display: grid; gap: 8px; margin-top: 20px; }
 .social-profile-card { display: grid; grid-template-columns: 48px minmax(0, 1fr) 16px; align-items: center; gap: 13px; padding: 13px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; transition: background .15s ease; }
