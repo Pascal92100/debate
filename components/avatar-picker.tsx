@@ -3,6 +3,28 @@
 import { ChangeEvent, useRef, useState } from "react";
 import Link from "next/link";
 
+async function prepareAvatar(file: File): Promise<File> {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const scale = Math.min(1, 1024 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Image processing is unavailable in this browser.");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.8));
+    if (!blob || blob.size > 3 * 1024 * 1024) throw new Error("The photo could not be reduced enough to upload.");
+    const extension = blob.type === "image/webp" ? "webp" : "png";
+    return new File([blob], `avatar.${extension}`, { type: blob.type });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function EntityAvatar({ name, avatarUrl, className, fallback, href, title }: { name: string; avatarUrl?: string | null; className: string; fallback?: string; href?: string; title?: string }) {
   const content = <>{avatarUrl ? <img src={avatarUrl} alt={`${name} photo`} /> : fallback ?? name.slice(0, 2).toUpperCase()}</>;
   return href ? <Link className={`${className} entity-avatar-link`} href={href} aria-label={`View ${name}'s public profile`} title={title ?? `View ${name}'s public profile`}>{content}</Link> : <span className={className}>{content}</span>;
@@ -23,8 +45,16 @@ export function AvatarPicker({ profileId, value, onChange, label = "Profile phot
     }
     setBusy(true);
     setError("");
+    let preparedFile: File;
+    try {
+      preparedFile = await prepareAvatar(file);
+    } catch (error) {
+      setError(error instanceof Error && error.message ? error.message : "The photo could not be processed. Choose another image.");
+      setBusy(false);
+      return;
+    }
     const form = new FormData();
-    form.set("file", file);
+    form.set("file", preparedFile);
     form.set("profileId", profileId);
     const response = await fetch("/api/media", { method: "POST", body: form }).catch(() => null);
     const result = await response?.json().catch(() => null);
