@@ -4,6 +4,7 @@ import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DeleteEntityButton } from "@/components/delete-entity-button";
+import { EntityAvatar } from "@/components/avatar-picker";
 import { MediaPicker } from "@/components/media-picker";
 import { MediaGallery } from "@/components/media-gallery";
 import { SocialPostDiscussion } from "@/components/social-post-discussion";
@@ -103,10 +104,10 @@ export function SocialFeed({ initialPosts, circles, profiles, persistent, initia
 
   return <div className={`social-layout${profileTimeline ? " profile-timeline-layout" : ""}`}>
     <aside className="social-sidebar">
-      <div className="social-current-profile"><span className="social-avatar">{profiles.find((profile) => profile.id === profileId)?.avatar ?? "JD"}</span><div><strong>{profiles.find((profile) => profile.id === profileId)?.name ?? "John Doe"}</strong><small>Active profile</small></div></div>
+      <div className="social-current-profile"><EntityAvatar className="social-avatar" name={profiles.find((profile) => profile.id === profileId)?.name ?? "John Doe"} avatarUrl={profiles.find((profile) => profile.id === profileId)?.avatarUrl} /><div><strong>{profiles.find((profile) => profile.id === profileId)?.name ?? "John Doe"}</strong><small>Active profile</small></div></div>
       <div className="social-side-heading">Your Circles</div>
       <button className={`social-filter${selectedCircle === "" ? " active" : ""}`} onClick={() => setSelectedCircle("")}>All Circles</button>
-      {circles.map((circle) => <button key={circle.id} className={`social-filter${selectedCircle === circle.id ? " active" : ""}`} onClick={() => setSelectedCircle(circle.id)}><span className="circle-initial">{circle.name.slice(0, 1)}</span>{circle.name}</button>)}
+      {circles.map((circle) => <button key={circle.id} className={`social-filter${selectedCircle === circle.id ? " active" : ""}`} onClick={() => setSelectedCircle(circle.id)}><EntityAvatar className="circle-initial" name={circle.name} avatarUrl={circle.avatarUrl} fallback={circle.name.slice(0, 1)} />{circle.name}</button>)}
       <Link className="sidebar-link" href="/social/circles">Manage Circles →</Link>
     </aside>
 
@@ -140,7 +141,7 @@ export function SocialFeed({ initialPosts, circles, profiles, persistent, initia
       {notice && <p className="form-error" role="status">{notice}</p>}
       <div className={wall ? "social-post-grid" : "social-post-list"}>
         {filteredPosts.map((post) => <article className="social-post" id={post.id} key={post.id}>
-          <header className="social-post-header"><span className="social-avatar">{post.avatar}</span><div className="social-post-author"><strong>{post.author}</strong><span>{post.circleName || (post.circleId ? "Shared with this profile" : "Public feed")} · {new Date(post.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</span></div><span className={`post-kind-label ${post.kind}`}>{post.kind === "debate" ? "Debate" : post.kind === "event" ? "Event" : post.kind === "alert" ? "Alert" : "Post"}</span></header>
+          <header className="social-post-header"><EntityAvatar className="social-avatar" name={post.author} avatarUrl={profiles.find((profile) => profile.id === post.profileId)?.avatarUrl ?? post.avatarUrl} /><div className="social-post-author"><strong>{post.author}</strong><span>{post.circleName || (post.circleId ? "Shared with this profile" : "Public feed")} · {new Date(post.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</span></div><span className={`post-kind-label ${post.kind}`}>{post.kind === "debate" ? "Debate" : post.kind === "event" ? "Event" : post.kind === "alert" ? "Alert" : "Post"}</span></header>
           <div className="social-post-copy">{post.title !== "Post" && <h2>{post.title}</h2>}{post.body && <p>{post.body}</p>}</div>
           <MediaGallery media={post.media} />
           {post.kind === "event" && post.metadata?.startsAt && <p className="social-post-meta-detail">Event · {new Date(post.metadata.startsAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}{post.metadata.location && ` · ${post.metadata.location}`}</p>}
@@ -155,6 +156,6 @@ export function SocialFeed({ initialPosts, circles, profiles, persistent, initia
       </div>
     </main>
 
-    <aside className="social-right-rail"><div className="social-rail-heading">Spaces</div>{circles.map((circle) => <Link href={`/social?circle=${encodeURIComponent(circle.id)}`} className="social-circle-card" key={circle.id}><span className="circle-initial">{circle.name.slice(0, 1)}</span><span><strong>{circle.name}</strong><small>{circle.memberCount} members · {circle.locationMode}</small></span></Link>)}<Link className="sidebar-link" href="/social/profiles">Discover profiles →</Link><p className="prototype-note">The prototype also includes Wall views, themed descriptions, and search preferences.</p></aside>
+    <aside className="social-right-rail"><div className="social-rail-heading">Spaces</div>{circles.map((circle) => <Link href={`/social?circle=${encodeURIComponent(circle.id)}`} className="social-circle-card" key={circle.id}><EntityAvatar className="circle-initial" name={circle.name} avatarUrl={circle.avatarUrl} fallback={circle.name.slice(0, 1)} /><span><strong>{circle.name}</strong><small>{circle.memberCount} members · {circle.locationMode}</small></span></Link>)}<Link className="sidebar-link" href="/social/profiles">Discover profiles →</Link><p className="prototype-note">The prototype also includes Wall views, themed descriptions, and search preferences.</p></aside>
   </div>;
 }

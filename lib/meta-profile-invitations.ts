@@ -17,7 +17,7 @@ export type MetaProfileInvitation = {
   createdAt: string;
 };
 
-export type InviteSearchResult = Pick<SocialProfile, "id" | "name" | "category" | "avatar"> & { visibility?: string; socialDistance?: number };
+export type InviteSearchResult = Pick<SocialProfile, "id" | "name" | "category" | "avatar" | "avatarUrl"> & { visibility?: string; socialDistance?: number };
 export type MetaProfileMember = InviteSearchResult & { isOwn: boolean };
 
 type DemoInvitationState = { invitations: MetaProfileInvitation[] };
@@ -339,11 +339,11 @@ export async function listMetaProfileMembers(metaProfileId: string) {
     const profiles = await listProfilesCached();
     const metaProfile = profiles.find((profile) => profile.id === metaProfileId && profile.kind !== "individual");
     if (!metaProfile) return [];
-    return (metaProfile.members ?? []).map((id) => profiles.find((profile) => profile.id === id)).filter((profile): profile is SocialProfile => Boolean(profile)).map(({ id, name, category, avatar }) => ({ id, name, category, avatar, isOwn: true }));
+    return (metaProfile.members ?? []).map((id) => profiles.find((profile) => profile.id === id)).filter((profile): profile is SocialProfile => Boolean(profile)).map(({ id, name, category, avatar, avatarUrl }) => ({ id, name, category, avatar, avatarUrl, isOwn: true }));
   }
   const accountId = await currentAccountId();
   if (!accountId) return [];
-  const rows = await sql`SELECT member.id, member.name, member.category, member.avatar, member.account_id = ${accountId} AS "isOwn" FROM meta_profile_members mm JOIN profiles meta ON meta.id = mm.meta_profile_id JOIN profiles member ON member.id = mm.member_profile_id
+  const rows = await sql`SELECT member.id, member.name, member.category, member.avatar, member.avatar_url AS "avatarUrl", member.account_id = ${accountId} AS "isOwn" FROM meta_profile_members mm JOIN profiles meta ON meta.id = mm.meta_profile_id JOIN profiles member ON member.id = mm.member_profile_id
     WHERE mm.meta_profile_id = ${metaProfileId} AND meta.kind = 'meta'
       AND (meta.account_id = ${accountId} OR EXISTS (SELECT 1 FROM profiles own WHERE own.id = mm.member_profile_id AND own.account_id = ${accountId}))
     ORDER BY member.created_at`;
@@ -357,11 +357,11 @@ export async function listMetaProfilesForMember(memberProfileId: string): Promis
     const member = profiles.find((profile) => profile.id === memberProfileId && profile.kind === "individual");
     if (!member) return [];
     const socialState = globalThis as typeof globalThis & { __socialState?: { profiles: SocialProfile[] } };
-    return (socialState.__socialState?.profiles ?? []).filter((profile) => profile.kind === "meta" && profile.members?.includes(memberProfileId)).map(({ id, name, category, avatar }) => ({ id, name, category, avatar }));
+    return (socialState.__socialState?.profiles ?? []).filter((profile) => profile.kind === "meta" && profile.members?.includes(memberProfileId)).map(({ id, name, category, avatar, avatarUrl }) => ({ id, name, category, avatar, avatarUrl }));
   }
   const accountId = await currentAccountId();
   if (!accountId) return [];
-  const rows = await sql`SELECT meta.id, meta.name, meta.category, meta.avatar
+  const rows = await sql`SELECT meta.id, meta.name, meta.category, meta.avatar, meta.avatar_url AS "avatarUrl"
     FROM meta_profile_members membership
     JOIN profiles meta ON meta.id = membership.meta_profile_id AND meta.kind = 'meta'
     JOIN profiles member ON member.id = membership.member_profile_id

@@ -65,6 +65,7 @@ export type SocialCircle = {
   locationMode: string;
   description: string;
   visibility: string;
+  avatarUrl?: string | null;
   memberCount: number;
   memberProfileIds?: string[];
 };
@@ -114,6 +115,7 @@ export type SocialPost = {
   profileId: string;
   author: string;
   avatar: string;
+  avatarUrl?: string | null;
   circleId: string | null;
   circleName: string | null;
   title: string;
@@ -226,8 +228,10 @@ async function useDatabase() {
     location_mode TEXT NOT NULL DEFAULT 'Online',
     description TEXT NOT NULL DEFAULT '',
     visibility TEXT NOT NULL DEFAULT 'private',
+    avatar_url TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`;
+  await sql`ALTER TABLE circles ADD COLUMN IF NOT EXISTS avatar_url TEXT`;
   await sql`CREATE TABLE IF NOT EXISTS circle_members (
     circle_id TEXT NOT NULL REFERENCES circles(id) ON DELETE CASCADE,
     profile_id TEXT NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
@@ -688,7 +692,7 @@ export async function listCircles() {
   if (!sql) return structuredClone(state.circles).filter((circle) => state.profiles.some((profile) => profile.id === circle.ownerProfileId && profile.accountId === "account-demo"));
   const accountId = await getSessionAccountId();
   if (!accountId) return [];
-  const rows = await sql`SELECT c.id, c.owner_profile_id AS "ownerProfileId", c.name, c.kind, c.location_mode AS "locationMode", c.description, c.visibility, COUNT(m.profile_id)::int AS "memberCount"
+  const rows = await sql`SELECT c.id, c.owner_profile_id AS "ownerProfileId", c.name, c.kind, c.location_mode AS "locationMode", c.description, c.visibility, c.avatar_url AS "avatarUrl", COUNT(m.profile_id)::int AS "memberCount"
     FROM circles c LEFT JOIN circle_members m ON m.circle_id = c.id
     WHERE c.owner_profile_id IN (SELECT id FROM profiles WHERE account_id = ${accountId})
     GROUP BY c.id ORDER BY c.name`;
@@ -817,6 +821,7 @@ export async function createSocialPost(input: { title: string; body: string; cir
     profileId: profile.id,
     author: profile.name,
     avatar: profile.avatar,
+    avatarUrl: profile.avatarUrl ?? null,
     circleId: circle?.id ?? null,
     circleName: circle?.name ?? null,
     title: input.title.trim() || "Post",
@@ -842,7 +847,7 @@ export async function createSocialPost(input: { title: string; body: string; cir
   return post;
 }
 
-export async function createSocialProfile(input: { accountId?: string; name: string; kind: string; category: string; relationship?: string; bio: string; visibility: string; socialDistance: number; anonymous: boolean; contentFilters?: string[]; locationLabel?: string; dynamicLocationEnabled?: boolean; dynamicLocationCircleId?: string; members?: string[] }) {
+export async function createSocialProfile(input: { accountId?: string; name: string; kind: string; category: string; relationship?: string; bio: string; visibility: string; socialDistance: number; anonymous: boolean; contentFilters?: string[]; locationLabel?: string; dynamicLocationEnabled?: boolean; dynamicLocationCircleId?: string; members?: string[]; avatarUrl?: string | null }) {
   const sql = await useDatabase();
   const accountId = sql ? input.accountId : "account-demo";
   if (!accountId) throw new Error("An authenticated account is required to create a profile.");
@@ -858,6 +863,7 @@ export async function createSocialProfile(input: { accountId?: string; name: str
     name: input.name.trim(),
     kind: input.kind === "meta" ? "meta" : "individual",
     category: input.category.trim() || (input.kind === "meta" ? "Meta-profile" : "Personal"),
+    avatarUrl: input.avatarUrl?.trim() || null,
     relationship: input.relationship,
     avatar: input.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join(""),
     bio: input.bio.trim(),
@@ -878,8 +884,8 @@ export async function createSocialProfile(input: { accountId?: string; name: str
       if (ownedMembers.length !== memberIds.length) throw new Error("Meta-profile members must be individual profiles belonging to this account.");
     }
     await sql.transaction([
-      sql`INSERT INTO profiles (id, account_id, name, kind, category, avatar, bio, visibility, social_distance, anonymous, payload)
-        VALUES (${profile.id}, ${profile.accountId}, ${profile.name}, ${profile.kind}, ${profile.category}, ${profile.avatar}, ${profile.bio}, ${profile.visibility}, ${profile.socialDistance}, ${profile.anonymous}, ${JSON.stringify(profile)}::jsonb)`,
+      sql`INSERT INTO profiles (id, account_id, name, kind, category, avatar, avatar_url, bio, visibility, social_distance, anonymous, payload)
+        VALUES (${profile.id}, ${profile.accountId}, ${profile.name}, ${profile.kind}, ${profile.category}, ${profile.avatar}, ${profile.avatarUrl ?? null}, ${profile.bio}, ${profile.visibility}, ${profile.socialDistance}, ${profile.anonymous}, ${JSON.stringify(profile)}::jsonb)`,
       sql`INSERT INTO profile_preferences (profile_id, anonymous_navigation, content_filters, location_label, dynamic_location_enabled, dynamic_location_circle_id)
         VALUES (${profile.id}, ${profile.anonymous}, ${JSON.stringify(profile.contentFilters)}::jsonb, ${profile.locationLabel || null}, ${profile.dynamicLocationEnabled}, ${profile.dynamicLocationCircleId || null})`,
       ...memberIds.map((memberId) => sql`INSERT INTO meta_profile_members (meta_profile_id, member_profile_id, role) VALUES (${profile.id}, ${memberId}, 'member') ON CONFLICT DO NOTHING`)
@@ -889,6 +895,20 @@ export async function createSocialProfile(input: { accountId?: string; name: str
     state.profiles.push(profile);
   }
   return profile;
+}
+
+export async function updateOwnProfileAvatar(profileId: string, avatarUrl: string | null) {
+  const sql = await useDatabase();
+  if (!sql) {
+    const profile = state.profiles.find((item) => item.id === profileId && item.accountId === "account-demo");
+    if (!profile) return false;
+    profile.avatarUrl = avatarUrl;
+    return true;
+  }
+  const accountId = await getSessionAccountId();
+  if (!accountId) return false;
+  const rows = await sql`UPDATE profiles SET avatar_url = ${avatarUrl}, payload = jsonb_set(payload, '{avatarUrl}', ${JSON.stringify(avatarUrl)}::jsonb, true), updated_at = NOW() WHERE id = ${profileId} AND account_id = ${accountId} RETURNING id`;
+  return rows.length > 0;
 }
 
 export async function linkSocialPostToDebate(postId: string, debateId: string) {
@@ -907,7 +927,7 @@ export async function linkSocialPostToDebate(postId: string, debateId: string) {
   }
 }
 
-export async function createCircle(input: { name: string; kind: string; description: string; visibility: string; ownerProfileId?: string }) {
+export async function createCircle(input: { name: string; kind: string; description: string; visibility: string; ownerProfileId?: string; avatarUrl?: string | null }) {
   const profiles = await listProfiles();
   const sql = await useDatabase();
   const profile = input.ownerProfileId
@@ -922,11 +942,12 @@ export async function createCircle(input: { name: string; kind: string; descript
     locationMode: "Online",
     description: input.description.trim(),
     visibility: input.visibility || "private",
+    avatarUrl: input.avatarUrl?.trim() || null,
     memberCount: 1,
     memberProfileIds: [profile.id]
   };
   if (sql) {
-    await sql`INSERT INTO circles (id, owner_profile_id, name, kind, location_mode, description, visibility) VALUES (${circle.id}, ${circle.ownerProfileId}, ${circle.name}, ${circle.kind}, ${circle.locationMode}, ${circle.description}, ${circle.visibility})`;
+    await sql`INSERT INTO circles (id, owner_profile_id, name, kind, location_mode, description, visibility, avatar_url) VALUES (${circle.id}, ${circle.ownerProfileId}, ${circle.name}, ${circle.kind}, ${circle.locationMode}, ${circle.description}, ${circle.visibility}, ${circle.avatarUrl ?? null})`;
     await sql`INSERT INTO circle_members (circle_id, profile_id, role) VALUES (${circle.id}, ${circle.ownerProfileId}, 'owner')`;
   } else {
     state.circles.push(circle);
@@ -934,16 +955,31 @@ export async function createCircle(input: { name: string; kind: string; descript
   return circle;
 }
 
+export async function updateOwnCircleAvatar(circleId: string, avatarUrl: string | null) {
+  const sql = await useDatabase();
+  if (!sql) {
+    const circle = state.circles.find((item) => item.id === circleId);
+    const owner = circle && state.profiles.find((profile) => profile.id === circle.ownerProfileId);
+    if (!circle || owner?.accountId !== "account-demo") return false;
+    circle.avatarUrl = avatarUrl;
+    return true;
+  }
+  const accountId = await getSessionAccountId();
+  if (!accountId) return false;
+  const rows = await sql`UPDATE circles SET avatar_url = ${avatarUrl} WHERE id = ${circleId} AND owner_profile_id IN (SELECT id FROM profiles WHERE account_id = ${accountId}) RETURNING id`;
+  return rows.length > 0;
+}
+
 export async function listOwnCircleMembers(circleId: string) {
   const sql = await useDatabase();
   if (!sql) {
     const circle = state.circles.find((item) => item.id === circleId);
     if (!circle || !state.profiles.some((profile) => profile.id === circle.ownerProfileId && profile.accountId === "account-demo")) return null;
-    return (circle.memberProfileIds ?? [circle.ownerProfileId]).map((id) => state.profiles.find((profile) => profile.id === id)).filter((profile): profile is SocialProfile => Boolean(profile)).map(({ id, name, avatar, category }) => ({ id, name, avatar, category }));
+    return (circle.memberProfileIds ?? [circle.ownerProfileId]).map((id) => state.profiles.find((profile) => profile.id === id)).filter((profile): profile is SocialProfile => Boolean(profile)).map(({ id, name, avatar, avatarUrl, category }) => ({ id, name, avatar, avatarUrl, category }));
   }
   const accountId = await getSessionAccountId();
   if (!accountId) return null;
-  const rows = await sql`SELECT p.id, p.name, p.avatar, p.category FROM circles c JOIN profiles owner ON owner.id = c.owner_profile_id AND owner.account_id = ${accountId} JOIN circle_members cm ON cm.circle_id = c.id AND cm.status = 'active' JOIN profiles p ON p.id = cm.profile_id WHERE c.id = ${circleId} ORDER BY (cm.role = 'owner') DESC, LOWER(p.name)`;
+  const rows = await sql`SELECT p.id, p.name, p.avatar, p.avatar_url AS "avatarUrl", p.category FROM circles c JOIN profiles owner ON owner.id = c.owner_profile_id AND owner.account_id = ${accountId} JOIN circle_members cm ON cm.circle_id = c.id AND cm.status = 'active' JOIN profiles p ON p.id = cm.profile_id WHERE c.id = ${circleId} ORDER BY (cm.role = 'owner') DESC, LOWER(p.name)`;
   if (!rows.length) {
     const ownsCircle = await sql`SELECT 1 FROM circles c JOIN profiles owner ON owner.id = c.owner_profile_id WHERE c.id = ${circleId} AND owner.account_id = ${accountId} LIMIT 1`;
     return ownsCircle.length ? [] : null;

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EntityAvatar } from "@/components/avatar-picker";
 import type { SocialProfile } from "@/lib/social";
 
 export function SocialProfiles({ initialProfiles, persistent, kind, currentAccountId }: { initialProfiles: SocialProfile[]; persistent: boolean; kind?: "individual" | "meta"; currentAccountId?: string }) {
@@ -23,14 +24,14 @@ export function SocialProfiles({ initialProfiles, persistent, kind, currentAccou
           const memberNames = representedMembers.map((member) => member.name);
           const description = memberNames.length ? `Your profile${memberNames.length > 1 ? "s" : ""}: ${memberNames.join(", ")}` : profile.relationship || profile.bio || "No profile of yours is a member.";
           return <Link className="meta-profile-account-card" href={href} key={profile.id}>
-            <span className="social-avatar social-avatar-large">{profile.avatar}</span>
+                <EntityAvatar className="social-avatar social-avatar-large" name={profile.name} avatarUrl={profile.avatarUrl} fallback={profile.avatar} />
             <span className="meta-profile-account-card-copy"><strong>{profile.name}</strong><small>{profile.category} · Meta-profile</small><span className="meta-profile-members-line">{description}</span></span>
             <span className="account-profile-row-arrow" aria-hidden="true">→</span>
           </Link>;
         }
         const visibilityLabel = profile.visibility === "all" ? "Visible to everyone" : profile.visibility === "ghost" ? "Hidden from search" : "Connections only";
         return <Link className="meta-profile-account-card" href={`/circle/profiles/${encodeURIComponent(profile.id)}`} key={profile.id}>
-          <span className="social-avatar social-avatar-large">{profile.avatar}</span>
+                <EntityAvatar className="social-avatar social-avatar-large" name={profile.name} avatarUrl={profile.avatarUrl} fallback={profile.avatar} />
           <span className="meta-profile-account-card-copy"><strong>{profile.name}</strong><small>{profile.kind === "individual" ? "Individual profile" : "Meta-profile"} · {profile.category}</small><span>{visibilityLabel} · Social distance {profile.socialDistance}{profile.anonymous ? " · Anonymous" : ""}</span></span>
           <span className="account-profile-row-arrow" aria-hidden="true">→</span>
         </Link>;

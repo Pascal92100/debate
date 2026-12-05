@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { EntityAvatar } from "@/components/avatar-picker";
 import type { InviteSearchResult, MetaProfileMember } from "@/lib/meta-profile-invitations";
 
 export function MetaProfileMembers({ metaProfileId, members, canInvite, viewerProfileId, returnTo }: { metaProfileId: string; members: MetaProfileMember[]; canInvite: boolean; viewerProfileId?: string; returnTo?: string }) {
@@ -91,12 +92,12 @@ export function MetaProfileMembers({ metaProfileId, members, canInvite, viewerPr
 
   return <section className="profile-members">
     <div className="account-section-heading"><div><p className="eyebrow">Meta-profile</p><h2>Members</h2></div><span>{members.length}</span></div>
-    {members.length ? <div className="account-profile-list">{members.map((member) => <div className="account-profile-row" key={member.id}><Link className="meta-profile-member-link" href={memberHref(member.id)}><span className="social-avatar">{member.avatar}</span><span><strong>{member.name}</strong><small>{member.category}</small></span></Link><span className="profile-member-role">{member.category}</span>{member.isOwn && <button className="text-action meta-member-leave" type="button" disabled={Boolean(leavingProfileId)} onClick={() => void leave(member)}>{leavingProfileId === member.id ? "Leaving…" : "Leave"}</button>}</div>)}</div> : <p className="account-empty">No members have joined yet.</p>}
+    {members.length ? <div className="account-profile-list">{members.map((member) => <div className="account-profile-row" key={member.id}><Link className="meta-profile-member-link" href={memberHref(member.id)}><EntityAvatar className="social-avatar" name={member.name} avatarUrl={member.avatarUrl} fallback={member.avatar} /><span><strong>{member.name}</strong><small>{member.category}</small></span></Link><span className="profile-member-role">{member.category}</span>{member.isOwn && <button className="text-action meta-member-leave" type="button" disabled={Boolean(leavingProfileId)} onClick={() => void leave(member)}>{leavingProfileId === member.id ? "Leaving…" : "Leave"}</button>}</div>)}</div> : <p className="account-empty">No members have joined yet.</p>}
     {canInvite && <div className="meta-profile-invite">
       <h3>Invite a profile</h3>
       <label htmlFor="meta-profile-search">Search by pseudonym</label>
       <input id="meta-profile-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Type at least two characters" autoComplete="off" />
-      {results.length > 0 && <ul className="meta-profile-search-results">{results.map((profile) => <li key={profile.id}><span><strong>{profile.name}</strong><small>{profile.category}</small></span><button className="button-secondary" type="button" disabled={Boolean(busyProfileId)} onClick={() => void createInvite(profile.id)}>{busyProfileId === profile.id ? "Sending…" : "Invite"}</button></li>)}</ul>}
+      {results.length > 0 && <ul className="meta-profile-search-results">{results.map((profile) => <li key={profile.id}><EntityAvatar className="social-avatar" name={profile.name} avatarUrl={profile.avatarUrl} fallback={profile.avatar} /><span><strong>{profile.name}</strong><small>{profile.category}</small></span><button className="button-secondary" type="button" disabled={Boolean(busyProfileId)} onClick={() => void createInvite(profile.id)}>{busyProfileId === profile.id ? "Sending…" : "Invite"}</button></li>)}</ul>}
       {query.trim().length >= 2 && results.length === 0 && <p className="field-hint">No visible profiles match this search.</p>}
       <button className="button-secondary" type="button" disabled={Boolean(busyProfileId)} onClick={() => void createInvite()}>{busyProfileId === "link" ? "Creating link…" : "Create invitation link"}</button>
       {link && <div className="meta-profile-invite-link"><input aria-label="Invitation link" readOnly value={link} /><button className="button-secondary" type="button" onClick={() => void copyLink()}>Copy link</button></div>}

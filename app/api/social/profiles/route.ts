@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSocialProfile, getSessionAccountId, listCircles, listProfiles } from "@/lib/social";
+import { validAvatarUrl } from "@/lib/media";
 
 export const runtime = "nodejs";
 
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
   }
   const allowedFilters = ["forbidden", "commercial", "sexual", "shocking", "aggressive"];
   const contentFilters = Array.isArray(body.contentFilters) ? body.contentFilters.filter((filter: unknown): filter is string => typeof filter === "string" && allowedFilters.includes(filter)) : [];
+  if (body.avatarUrl != null && !validAvatarUrl(body.avatarUrl)) return NextResponse.json({ error: "Choose a valid uploaded profile photo." }, { status: 400 });
   const dynamicLocationEnabled = body.dynamicLocationEnabled === true;
   const dynamicLocationCircleId = typeof body.dynamicLocationCircleId === "string" ? body.dynamicLocationCircleId : "";
   if (dynamicLocationEnabled && (!dynamicLocationCircleId || !(await listCircles()).some((circle) => circle.id === dynamicLocationCircleId))) {
@@ -41,7 +43,8 @@ export async function POST(request: Request) {
     locationLabel: typeof body.locationLabel === "string" ? body.locationLabel : "",
     dynamicLocationEnabled,
     dynamicLocationCircleId,
-    members: Array.isArray(body.members) ? body.members.filter((member: unknown): member is string => typeof member === "string") : []
+    members: Array.isArray(body.members) ? body.members.filter((member: unknown): member is string => typeof member === "string") : [],
+    avatarUrl: typeof body.avatarUrl === "string" ? body.avatarUrl : null
   });
   return NextResponse.json({ profile }, { status: 201 });
   } catch (error) {

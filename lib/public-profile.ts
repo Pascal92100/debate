@@ -17,7 +17,7 @@ export type VisibleDescription = {
 };
 
 export type VisibleMember = {
-  profile: Pick<SocialProfile, "id" | "name" | "avatar" | "category" | "kind">;
+  profile: Pick<SocialProfile, "id" | "name" | "avatar" | "avatarUrl" | "category" | "kind">;
   description: VisibleDescription | null;
 };
 
@@ -25,14 +25,14 @@ export type PublicProfileView = {
   profile: Pick<SocialProfile, "id" | "name" | "avatar" | "avatarUrl" | "category" | "kind" | "visibility" | "createdAt" | "lastSeenAt"> & { members: string[] };
   description: VisibleDescription | null;
   members: VisibleMember[];
-  relatedMetaProfiles: Array<Pick<SocialProfile, "id" | "name" | "avatar" | "category" | "kind">>;
+  relatedMetaProfiles: Array<Pick<SocialProfile, "id" | "name" | "avatar" | "avatarUrl" | "category" | "kind">>;
   posts: Array<Pick<SocialPost, "id" | "title" | "body" | "author" | "createdAt" | "media" | "circleName" | "reactions"> & { viewerReaction: string | null }>;
   debates: Array<Pick<Debate, "id" | "title" | "content" | "from" | "timestamp" | "media">>;
   discussions: SimpleDiscussion[];
   circles: SocialCircle[];
   forums: ProfileSpace[];
   events: ProfileEvent[];
-  contacts: Array<Pick<SocialProfile, "id" | "name" | "avatar" | "category" | "kind">>;
+  contacts: Array<Pick<SocialProfile, "id" | "name" | "avatar" | "avatarUrl" | "category" | "kind">>;
   signals: { toxic: number; shocking: number; feelGood: number; inspiring: number; useful: number; interesting: number };
 };
 
@@ -191,7 +191,7 @@ export async function getPublicProfileView(profileId: string, allowJoinedMetaPro
           if (circle.ownerProfileId !== profileId && !memberIds.includes(profileId)) return [];
           return [circle.ownerProfileId, ...memberIds].filter((id) => id !== profileId);
         }));
-        contacts = [...contactIds].map((id) => state.profiles.find((item) => item.id === id)).filter((item): item is SocialProfile => Boolean(item && item.visibility === "all" && item.socialDistance === 0)).map(({ id, name, avatar, category, kind }) => ({ id, name, avatar, category, kind }));
+        contacts = [...contactIds].map((id) => state.profiles.find((item) => item.id === id)).filter((item): item is SocialProfile => Boolean(item && item.visibility === "all" && item.socialDistance === 0)).map(({ id, name, avatar, avatarUrl, category, kind }) => ({ id, name, avatar, avatarUrl, category, kind }));
       }
       const publicPosts = state.posts.filter((post) => post.profileId === profileId && post.visibility === "public" && !post.circleId);
       for (const post of publicPosts) {
@@ -217,7 +217,7 @@ export async function getPublicProfileView(profileId: string, allowJoinedMetaPro
           UNION SELECT other.profile_id FROM circle_members own JOIN circle_members other ON other.circle_id = own.circle_id WHERE own.profile_id = ${profileId} AND own.status = 'active' AND other.status = 'active' AND other.profile_id <> ${profileId} AND (${baseProfile.contactsVisibility} = 'all' OR own.circle_id = ANY(${selectedCircleIds}))
           UNION SELECT c.owner_profile_id FROM circle_members own JOIN circles c ON c.id = own.circle_id WHERE own.profile_id = ${profileId} AND own.status = 'active' AND c.owner_profile_id <> ${profileId} AND (${baseProfile.contactsVisibility} = 'all' OR own.circle_id = ANY(${selectedCircleIds}))
           UNION SELECT cm.profile_id FROM circles c JOIN circle_members cm ON cm.circle_id = c.id WHERE c.owner_profile_id = ${profileId} AND cm.profile_id <> ${profileId} AND cm.status = 'active' AND (${baseProfile.contactsVisibility} = 'all' OR c.id = ANY(${selectedCircleIds}))
-        ) SELECT DISTINCT p.id, p.name, p.avatar, p.category, p.kind FROM contact_ids ci JOIN profiles p ON p.id = ci.profile_id WHERE p.id <> ${profileId} AND p.visibility = 'all' AND p.social_distance = 0 ORDER BY p.name`;
+        ) SELECT DISTINCT p.id, p.name, p.avatar, p.avatar_url AS "avatarUrl", p.category, p.kind FROM contact_ids ci JOIN profiles p ON p.id = ci.profile_id WHERE p.id <> ${profileId} AND p.visibility = 'all' AND p.social_distance = 0 ORDER BY p.name`;
       contacts = contactRows as PublicProfileView["contacts"];
     }
     circles = [];
@@ -266,10 +266,10 @@ export async function getPublicProfileView(profileId: string, allowJoinedMetaPro
   }
 
   const memberViews = await Promise.all(memberProfiles.map(async (member) => ({
-    profile: { id: member.id, name: member.name, avatar: member.avatar, category: member.category, kind: member.kind },
+    profile: { id: member.id, name: member.name, avatar: member.avatar, avatarUrl: member.avatarUrl, category: member.category, kind: member.kind },
     description: visibleDescription(await loadStoredDescription(member.id))
   })));
-  const metaProfiles = relatedMetaProfiles.map((item) => ({ id: item.id, name: item.name, avatar: item.avatar, category: item.category, kind: item.kind }));
+  const metaProfiles = relatedMetaProfiles.map((item) => ({ id: item.id, name: item.name, avatar: item.avatar, avatarUrl: item.avatarUrl, category: item.category, kind: item.kind }));
   const reactionData = await listSocialPostReactionData(posts.map((post) => post.id), viewerProfileId);
   posts = posts.map((post) => {
     const data = reactionData[post.id];

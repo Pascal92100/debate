@@ -116,11 +116,13 @@ CREATE TABLE IF NOT EXISTS circles (
   location_mode TEXT NOT NULL DEFAULT 'Online',
   description TEXT NOT NULL DEFAULT '',
   visibility TEXT NOT NULL DEFAULT 'private',
+  avatar_url TEXT,
   settings JSONB NOT NULL DEFAULT '{}'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ALTER TABLE circles ADD COLUMN IF NOT EXISTS settings JSONB NOT NULL DEFAULT '{}'::jsonb;
+ALTER TABLE circles ADD COLUMN IF NOT EXISTS avatar_url TEXT;
 ALTER TABLE circles ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
 CREATE INDEX IF NOT EXISTS circles_owner_profile_idx ON circles(owner_profile_id);
 CREATE INDEX IF NOT EXISTS circles_visibility_idx ON circles(visibility, kind);

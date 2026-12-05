@@ -113,7 +113,7 @@ export default async function ProfileSectionPage({ params }: { params: Promise<{
     return <main className="social-shell social-directory-shell">
       <div className="social-page-heading"><div><p className="eyebrow">{profile.name} · Profile space</p><h1>Your Circles</h1></div>{backLink}</div>
       <ProfileContextBar profile={profile} profiles={profiles} />
-      <SocialCircles initialCircles={profileCircles} ownedCircleIds={[profile.id]} persistent={persistent} initialOwnerProfileId={profile.id} hideSectionTitle />
+      <SocialCircles initialCircles={profileCircles} ownedCircleIds={[profile.id]} profiles={[profile]} persistent={persistent} initialOwnerProfileId={profile.id} hideSectionTitle />
     </main>;
   }
 
