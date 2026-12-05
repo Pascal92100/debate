@@ -15,7 +15,7 @@ export default async function ProfileDescriptionsPage({ params }: { params: Prom
   await markProfileActive(profile.id);
   return <main className="social-shell social-directory-shell">
     <div className="social-page-heading"><div><p className="eyebrow">Profile space</p><h1>Descriptions</h1></div><Link className="back-link" href={`/circle/profiles/${encodeURIComponent(id)}`}>← {profile.name}</Link></div>
-    <ProfileContextBar profile={profile} profiles={profiles} />
+    <ProfileContextBar profile={profile} profiles={profiles} allowAvatarEdit />
     <ProfileDescriptionsEditor profile={profile} initialDescription={description} accountDescription={accountDescription} circles={circles} persistent={persistent} />
   </main>;
 }

@@ -228,6 +228,11 @@ h1, .serif { font-family: "Newsreader", Georgia, serif; font-weight: 500; }
 .meta-profile-account-card-copy > span { color: var(--green); font-size: 10px; font-weight: 700; overflow-wrap: anywhere; }
 .profile-context-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 6px 10px; border: 1px solid var(--line); background: var(--surface); font-size: 10px; color: var(--muted); }
 .profile-context-bar strong { color: var(--ink); }
+.profile-context-bar .profile-avatar-editor .avatar-picker { gap: 5px; }
+.profile-context-bar .profile-live-avatar { width: 30px; height: 30px; font-size: 10px; }
+.profile-context-bar .avatar-picker-actions { gap: 5px; }
+.profile-context-bar .avatar-picker-actions .button-secondary { min-height: 27px; padding: 0 7px; font-size: 9px; }
+.profile-context-bar .avatar-picker-actions .text-action { font-size: 9px; }
 .social-avatar-large { width: 46px; height: 46px; }
 .social-profile-card h2 { margin: 0 0 3px; font-family: "Newsreader", Georgia, serif; font-size: 18px; font-weight: 500; }
 .social-profile-card p { margin: 0 0 3px; color: var(--muted); font-size: 10px; }
