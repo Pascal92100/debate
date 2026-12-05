@@ -64,7 +64,8 @@ export default async function SavedSearchResultsPage({ params, searchParams }: {
   };
   const themeMatches = (theme: string) => !selectedThemes.length || selectedThemes.includes(theme) || selectedThemes.some((selected) => selected.includes(theme) || theme.includes(selected));
   const descriptionMatches = (description: import("@/lib/public-profile").VisibleDescription | null) => {
-    if (descriptionGoals.some((goal) => goal !== "friends") && !description?.audience.some((audience) => descriptionGoals.includes(audience))) return false;
+    const thematicFilterActive = selectedDescriptionThemes.length > 0 || selectedDescriptionTags.length > 0 || Object.keys(descriptionRanges).length > 0;
+    if (thematicFilterActive && descriptionGoals.some((goal) => goal !== "friends") && !description?.audience.some((audience) => descriptionGoals.includes(audience))) return false;
     if (selectedDescriptionThemes.length && !description?.themes.some((theme) => selectedDescriptionThemes.includes(theme.id))) return false;
     if (!selectedDescriptionTags.length) return true;
     const hasTag = (selection: string) => {
