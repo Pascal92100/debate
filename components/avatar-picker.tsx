@@ -1,6 +1,6 @@
 "use client";
 
-import { ChangeEvent, useRef, useState } from "react";
+import { ChangeEvent, MouseEvent, PointerEvent, ReactNode, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 async function prepareAvatar(file: File): Promise<File> {
@@ -30,10 +30,79 @@ export function EntityAvatar({ name, avatarUrl, className, fallback, href, title
   return href ? <Link className={`${className} entity-avatar-link`} href={href} aria-label={`View ${name}'s public profile`} title={title ?? `View ${name}'s public profile`}>{content}</Link> : <span className={className}>{content}</span>;
 }
 
-export function AvatarPicker({ profileId, value, onChange, label = "Profile photo", showPreview = true }: { profileId: string; value?: string | null; onChange: (url: string | null) => void; label?: string; showPreview?: boolean }) {
+const LONG_PRESS_MS = 500;
+const MOVE_TOLERANCE_PX = 10;
+
+export function EditableAvatar({ profileId, name, avatarUrl, className, fallback, onChange, children }: { profileId: string; name: string; avatarUrl?: string | null; className: string; fallback?: string; onChange: (url: string) => void | Promise<void>; children?: ReactNode }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pressOrigin = useRef<{ x: number; y: number } | null>(null);
+  const longPressed = useRef(false);
+  const lastPointerType = useRef("mouse");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen && !zoomed) return;
+    const onPointerDown = (event: globalThis.PointerEvent) => { if (menuOpen && !rootRef.current?.contains(event.target as Node)) setMenuOpen(false); };
+    const onKeyDown = (event: globalThis.KeyboardEvent) => { if (event.key === "Escape") { setMenuOpen(false); setZoomed(false); } };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => { document.removeEventListener("pointerdown", onPointerDown); document.removeEventListener("keydown", onKeyDown); };
+  }, [menuOpen, zoomed]);
+
+  function clearPress() {
+    if (pressTimer.current) clearTimeout(pressTimer.current);
+    pressTimer.current = null;
+  }
+
+  function choosePhoto() {
+    setMenuOpen(false);
+    inputRef.current?.click();
+  }
+
+  function onPointerDown(event: PointerEvent<HTMLButtonElement>) {
+    lastPointerType.current = event.pointerType;
+    if (event.pointerType !== "touch") return;
+    longPressed.current = false;
+    pressOrigin.current = { x: event.clientX, y: event.clientY };
+    clearPress();
+    pressTimer.current = setTimeout(() => { longPressed.current = true; pressOrigin.current = null; choosePhoto(); }, LONG_PRESS_MS);
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLButtonElement>) {
+    const origin = pressOrigin.current;
+    if (!origin || Math.hypot(event.clientX - origin.x, event.clientY - origin.y) <= MOVE_TOLERANCE_PX) return;
+    pressOrigin.current = null;
+    clearPress();
+  }
+
+  function onPointerUp(event: PointerEvent<HTMLButtonElement>) {
+    if (event.pointerType !== "touch") return;
+    clearPress();
+    const wasTap = pressOrigin.current !== null && !longPressed.current;
+    pressOrigin.current = null;
+    if (wasTap && avatarUrl) setZoomed(true);
+  }
+
+  function onPointerCancel() {
+    clearPress();
+    pressOrigin.current = null;
+  }
+
+  function onClick(event: MouseEvent<HTMLButtonElement>) {
+    if (event.detail > 0 && lastPointerType.current === "touch") return;
+    setMenuOpen((open) => !open);
+  }
+
+  function onDoubleClick() {
+    if (lastPointerType.current === "touch" || !avatarUrl) return;
+    setMenuOpen(false);
+    setZoomed(true);
+  }
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -45,32 +114,36 @@ export function AvatarPicker({ profileId, value, onChange, label = "Profile phot
     }
     setBusy(true);
     setError("");
-    let preparedFile: File;
     try {
-      preparedFile = await prepareAvatar(file);
-    } catch (error) {
-      setError(error instanceof Error && error.message ? error.message : "The photo could not be processed. Choose another image.");
+      const form = new FormData();
+      form.set("file", await prepareAvatar(file));
+      form.set("profileId", profileId);
+      const response = await fetch("/api/media", { method: "POST", body: form }).catch(() => null);
+      const result = await response?.json().catch(() => null);
+      if (!response?.ok || typeof result?.media?.url !== "string") throw new Error(result?.error || "The photo could not be uploaded.");
+      await onChange(result.media.url);
+    } catch (caught) {
+      setError(caught instanceof Error && caught.message ? caught.message : "The photo could not be processed. Choose another image.");
+    } finally {
       setBusy(false);
-      return;
     }
-    const form = new FormData();
-    form.set("file", preparedFile);
-    form.set("profileId", profileId);
-    const response = await fetch("/api/media", { method: "POST", body: form }).catch(() => null);
-    const result = await response?.json().catch(() => null);
-    if (!response?.ok || typeof result?.media?.url !== "string") {
-      setError(result?.error || "The profile photo could not be uploaded.");
-      setBusy(false);
-      return;
-    }
-    onChange(result.media.url);
-    setBusy(false);
   }
 
-  return <div className="avatar-picker">
-    <input ref={inputRef} className="avatar-picker-input" type="file" accept="image/*" onChange={upload} />
-    {showPreview && <div className="avatar-picker-preview" aria-label={label}>{value ? <img src={value} alt={label} /> : <span aria-hidden="true">＋</span>}</div>}
-    <div className="avatar-picker-actions"><button className="button-secondary" type="button" disabled={busy || !profileId} onClick={() => inputRef.current?.click()}>{busy ? "Uploading…" : value ? "Change photo" : "Add photo"}</button>{value && <button className="text-action" type="button" disabled={busy} onClick={() => { onChange(null); setError(""); }}>Remove</button>}</div>
-    {error && <span className="form-error" role="alert">{error}</span>}
+  const showSide = Boolean(children) || !avatarUrl || Boolean(error);
+  return <div className="editable-avatar" ref={rootRef}>
+    <input ref={inputRef} className="avatar-picker-input" type="file" accept="image/*" tabIndex={-1} onChange={upload} />
+    <button className={`${className} editable-avatar-trigger${busy ? " is-busy" : ""}`} type="button" aria-haspopup="menu" aria-expanded={menuOpen} aria-busy={busy} aria-label={`${name} photo`} disabled={!profileId} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerCancel} onPointerLeave={onPointerCancel} onClick={onClick} onDoubleClick={onDoubleClick} onContextMenu={(event) => { if (lastPointerType.current === "touch") event.preventDefault(); }}>
+      {avatarUrl ? <img src={avatarUrl} alt="" draggable={false} /> : fallback ?? name.slice(0, 2).toUpperCase()}
+    </button>
+    {menuOpen && <div className="editable-avatar-menu" role="menu"><button type="button" role="menuitem" onClick={choosePhoto}>{avatarUrl ? "Change photo" : "Add photo"}</button></div>}
+    {showSide && <div className="editable-avatar-side">
+      {children}
+      {!avatarUrl && <button className="button-secondary" type="button" disabled={busy || !profileId} onClick={choosePhoto}>{busy ? "Uploading…" : "Add photo"}</button>}
+      {error && <span className="form-error" role="alert">{error}</span>}
+    </div>}
+    {zoomed && avatarUrl && <div className="avatar-lightbox" role="dialog" aria-modal="true" aria-label={`${name} photo`} onClick={() => setZoomed(false)}>
+      <img src={avatarUrl} alt={`${name} photo`} />
+      <button className="avatar-lightbox-close" type="button" aria-label="Close photo" autoFocus onClick={() => setZoomed(false)}>×</button>
+    </div>}
   </div>;
 }

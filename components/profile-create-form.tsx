@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AvatarPicker } from "@/components/avatar-picker";
+import { EditableAvatar } from "@/components/avatar-picker";
 import type { SocialCircle, SocialProfile } from "@/lib/social";
 
 const individualContexts = ["Professional", "Personal", "Political", "Dating"];
@@ -99,7 +99,7 @@ export function ProfileCreateForm({ profiles, circles, kind }: { profiles: Socia
 
   return <form className="form-panel profile-create-page-form" onSubmit={submit}>
     <div className="field"><label htmlFor="category">{kind === "individual" ? "Profile context" : "Meta-profile type"}</label><select id="category" name="category" required defaultValue=""><option value="" disabled>Select a context</option>{contexts.map((context) => <option value={context} key={context}>{context}</option>)}</select></div>
-    <div className="field"><span className="field-label">Profile photo</span>{profiles.length > 1 && <label>Upload as<select value={uploadProfileId} onChange={(event) => setUploadProfileId(event.target.value)}>{profiles.map((profile) => <option value={profile.id} key={profile.id}>{profile.name}</option>)}</select></label>}<AvatarPicker profileId={uploadProfileId} value={avatarUrl} onChange={setAvatarUrl} label={kind === "meta" ? "Meta-profile photo" : "Profile photo"} /></div>
+    <div className="field"><span className="field-label">Profile photo</span>{profiles.length > 1 && <label>Upload as<select value={uploadProfileId} onChange={(event) => setUploadProfileId(event.target.value)}>{profiles.map((profile) => <option value={profile.id} key={profile.id}>{profile.name}</option>)}</select></label>}<EditableAvatar profileId={uploadProfileId} name={kind === "meta" ? "Meta-profile" : "Profile"} avatarUrl={avatarUrl} className="avatar-picker-preview" fallback="＋" onChange={setAvatarUrl} /></div>
     <div className="field"><label htmlFor="name">Unique Circles pseudonym</label><input id="name" name="name" required minLength={2} maxLength={70} placeholder={kind === "meta" ? "e.g. Doe Family" : "Choose a pseudonym"} /><span className="field-hint">Every individual and meta-profile must have a unique pseudonym across Circles.</span></div>
     {kind === "meta" && <div className="field"><label htmlFor="members">Members</label><select id="members" name="members" multiple size={Math.max(3, Math.min(7, availableMembers.length))} value={selectedMemberIds} onChange={(event) => setSelectedMemberIds(Array.from(event.currentTarget.selectedOptions, (option) => option.value))}>{availableMembers.map((profile) => <option value={profile.id} key={profile.id}>{profile.name} · {profile.category}</option>)}</select>{selectedMemberIds.length > 0 && <div className="selected-meta-members" aria-live="polite"><strong>Selected profiles</strong>{selectedMemberIds.map((memberId) => { const member = availableMembers.find((profile) => profile.id === memberId); return member ? <span key={memberId}>{member.name} · {member.category}<button type="button" aria-label={`Remove ${member.name}`} onClick={() => setSelectedMemberIds((current) => current.filter((id) => id !== memberId))}>×</button></span> : null; })}</div>}<span className="field-hint">Select individual profiles belonging to this meta-profile.</span></div>}
     <div className="field"><label htmlFor="bio">Introduction</label><textarea id="bio" name="bio" maxLength={500} placeholder="How should this profile be presented?" /></div>
