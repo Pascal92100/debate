@@ -13,7 +13,7 @@ import type { SocialCircle, SocialPost, SocialProfile } from "@/lib/social";
 
 const reactions = ["👍", "👎", "⚠️", "🔑", "💡", "🎓", "❌", "❓", "☀️"];
 
-export function SocialFeed({ initialPosts, circles, profiles, persistent, initialCircleId = "", initialProfileId = "" }: { initialPosts: SocialPost[]; circles: SocialCircle[]; profiles: SocialProfile[]; persistent: boolean; initialCircleId?: string; initialProfileId?: string }) {
+export function SocialFeed({ initialPosts, circles, profiles, persistent, initialCircleId = "", initialProfileId = "", profileTimeline = false }: { initialPosts: SocialPost[]; circles: SocialCircle[]; profiles: SocialProfile[]; persistent: boolean; initialCircleId?: string; initialProfileId?: string; profileTimeline?: boolean }) {
   const [posts, setPosts] = useState(initialPosts);
   const [selectedCircle, setSelectedCircle] = useState(initialCircleId);
   const [postKind, setPostKind] = useState<"publication" | "debate">("publication");
@@ -23,6 +23,7 @@ export function SocialFeed({ initialPosts, circles, profiles, persistent, initia
   const [composerTitle, setComposerTitle] = useState("");
   const [profileId, setProfileId] = useState(initialProfileId || profiles[0]?.id || "");
   const [wall, setWall] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(!profileTimeline);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -69,6 +70,7 @@ export function SocialFeed({ initialPosts, circles, profiles, persistent, initia
     setMedia([]);
     setSafetyTags([]);
     setComposerTitle("");
+    setComposerOpen(false);
     if (result.debate?.id) router.push(`/debates/${encodeURIComponent(result.debate.id)}`);
   }
 
@@ -99,7 +101,7 @@ export function SocialFeed({ initialPosts, circles, profiles, persistent, initia
 
   const filteredPosts = posts.filter((post) => (!selectedCircle || post.circleId === selectedCircle) && (!initialProfileId || post.profileId === initialProfileId));
 
-  return <div className="social-layout">
+  return <div className={`social-layout${profileTimeline ? " profile-timeline-layout" : ""}`}>
     <aside className="social-sidebar">
       <div className="social-current-profile"><span className="social-avatar">{profiles.find((profile) => profile.id === profileId)?.avatar ?? "JD"}</span><div><strong>{profiles.find((profile) => profile.id === profileId)?.name ?? "John Doe"}</strong><small>Active profile</small></div></div>
       <div className="social-side-heading">Your Circles</div>
@@ -110,7 +112,8 @@ export function SocialFeed({ initialPosts, circles, profiles, persistent, initia
 
     <main className="social-main">
       <section className="social-composer">
-        <div className="social-composer-heading"><div><p className="eyebrow">Your network</p><h1>Circles feed</h1></div><div className="feed-view-switch" role="group" aria-label="Feed layout"><button className={!wall ? "active" : ""} onClick={() => setWall(false)}>Feed</button><button className={wall ? "active" : ""} onClick={() => setWall(true)}>Wall</button></div></div>
+        <div className="social-composer-heading"><div><p className="eyebrow">{profileTimeline ? "Profile space" : "Your network"}</p><h1>{profileTimeline ? "Your main timeline" : "Circles feed"}</h1></div><div className="social-timeline-toolbar">{profileTimeline && <button className="button-primary social-create-post" type="button" aria-expanded={composerOpen} onClick={() => setComposerOpen((open) => !open)}>{composerOpen ? "Close" : "+ Create new post"}</button>}<div className="feed-view-switch" role="group" aria-label="Feed layout"><button type="button" className={!wall ? "active" : ""} aria-pressed={!wall} onClick={() => setWall(false)}>Feed</button><button type="button" className={wall ? "active" : ""} aria-pressed={wall} onClick={() => setWall(true)}>Wall</button></div></div></div>
+        {(!profileTimeline || composerOpen) && <>
         <div className="social-post-mode" role="group" aria-label="Post type">
           <button type="button" className={postKind === "publication" ? "active" : ""} onClick={() => { setPostKind("publication"); setComposerTitle(""); }}>Post</button>
           <button type="button" className={postKind === "debate" ? "active" : ""} onClick={() => { setPostKind("debate"); setComposerTitle(""); }}>⚖️ Start a debate</button>
@@ -130,6 +133,7 @@ export function SocialFeed({ initialPosts, circles, profiles, persistent, initia
           <div className="social-compose-footer"><div className="social-compose-selects"><label>Author profile<select value={profileId} onChange={(event) => setProfileId(event.target.value)}>{profiles.map((profile) => <option value={profile.id} key={profile.id}>{profile.name} · {profile.category}</option>)}</select></label><label>Post to<select name="circleId"><option value="">Public feed</option>{circles.map((circle) => <option value={circle.id} key={circle.id}>{circle.name}</option>)}</select></label></div><button className="button-primary" type="submit" disabled={busy}>{busy ? "Posting…" : postKind === "debate" ? "Post and open debate" : "Post"}</button></div>
           {error && <p className="form-error" role="alert">{error}</p>}
         </form>
+        </>}
       </section>
 
       {!persistent && <p className="notice social-notice">Demo mode: posts and reactions are temporary. Set DATABASE_URL to keep them.</p>}

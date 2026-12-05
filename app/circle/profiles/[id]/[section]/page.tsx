@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { SocialCircles } from "@/components/social-circles";
 import { ProfileModuleLists } from "@/components/profile-module-lists";
 import { ProfileContextBar } from "@/components/profile-context-bar";
+import { SocialFeed } from "@/components/social-feed";
 import { ProfileSpaces } from "@/components/profile-spaces";
 import { ProfileAlerts } from "@/components/profile-alerts";
 import { isPersistentStore, listDebates } from "@/lib/debates";
@@ -87,11 +88,10 @@ export default async function ProfileSectionPage({ params }: { params: Promise<{
   if (section === "timeline") {
     const profilePosts = posts.filter((post) => post.profileId === profile.id);
     return <main className="social-shell social-directory-shell">
-      <div className="social-page-heading"><div><p className="eyebrow">{profile.name} · Profile space</p><h1>Your main timeline</h1></div>{backLink}</div>
+      <div className="social-page-heading"><div><p className="eyebrow">{profile.name} · Profile space</p><h1>Timeline</h1></div>{backLink}</div>
       <ProfileContextBar profile={profile} profiles={profiles} />
-      <div className="profile-section-toolbar"><p>Your global view for this profile.</p><Link className="button-primary" href={`/social?profileId=${encodeURIComponent(profile.id)}`}>+ New post</Link></div>
       {!persistent && <p className="notice social-notice">Posts are temporary without DATABASE_URL.</p>}
-      {profilePosts.length ? <div className="profile-post-list">{profilePosts.map((post) => <article className="profile-activity-item" key={post.id}><div className="profile-post-meta">{post.circleName || "Public feed"} · {new Date(post.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</div><strong>{post.title}</strong><p>{post.body}</p>{post.debateId && <Link href={`/debates/${encodeURIComponent(post.debateId)}`}>Open linked debate →</Link>}</article>)}</div> : <p className="account-empty">No posts for this profile yet.</p>}
+      <SocialFeed initialPosts={profilePosts} circles={circles} profiles={[profile]} persistent={persistent} initialProfileId={profile.id} profileTimeline />
       {backLink}
     </main>;
   }
