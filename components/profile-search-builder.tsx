@@ -82,9 +82,9 @@ export function ProfileSearchBuilder({ profileId, descriptionGoals, availableThe
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const name = String(data.get("name") ?? "").trim();
-    if (name.length < 2) { setError("Give this search a short name before saving it."); return; }
     const criteria = criteriaFrom(form);
+    const name = String(data.get("name") ?? "").trim() || criteria.keywords.slice(0, 100) || `${criteria.what} search`;
+    if (name.length < 2) { setError("Give this search a name of at least 2 characters, or leave it empty."); return; }
     if (criteria.scope === "radius" && (!criteria.radius || Number(criteria.radius) < 1)) { setError("Enter a distance in kilometres."); return; }
     if (["continent", "country", "region"].includes(criteria.scope) && !criteria.region) { setError("Enter a continent, country, or region for this search area."); return; }
     setSaving(true);
@@ -113,7 +113,7 @@ export function ProfileSearchBuilder({ profileId, descriptionGoals, availableThe
   }
 
   return <form className="social-compose-form profile-search-builder" onSubmit={saveSearch}>
-    <label className="search-name-field">Search name <span>Optional for a one-time search</span><input name="name" minLength={2} placeholder="e.g. Culture nearby" /></label>
+    <label className="search-name-field">Search name <span>Optional</span><input name="name" minLength={2} maxLength={100} placeholder="e.g. Culture nearby" /></label>
     <div className="search-builder-grid">
       <label>What are you looking for?<select name="what" value={what} onChange={(event) => setWhat(event.target.value)}><option>Profiles</option><option>Forums</option><option>Publications</option><option>Debates / discussions</option><option>Messages</option></select></label>
       {what === "Profiles" && <><label>Profile type<select name="profileKind"><option value="individual">Individual profile</option><option value="meta">Meta-profile</option><option value="all">Both types</option></select></label><label>Profile visibility<select name="visibility"><option value="any">Any discoverable profile</option><option value="all">For all</option><option value="relatives">Exact pseudonym / link</option></select></label></>}

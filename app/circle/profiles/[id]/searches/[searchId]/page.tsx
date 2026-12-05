@@ -33,7 +33,7 @@ export default async function SavedSearchResultsPage({ params, searchParams }: {
   const profileKind = String(criteria.profileKind ?? (what === "Meta-profiles" ? "meta" : "individual"));
   const scope = profileKind === "all" ? "all" : profileKind === "meta" ? "meta" : "individual";
   const savedKeywords = typeof criteria.keywords === "string" ? criteria.keywords.trim() : "";
-  const query = savedKeywords || (searchId !== "results" && !Array.isArray(criteria.themes) ? searchName : "");
+  const query = savedKeywords;
   const selectedThemes = values("theme");
   const descriptionGoals = Array.isArray(criteria.descriptionGoals)
     ? criteria.descriptionGoals.map(String)
