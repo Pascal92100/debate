@@ -101,10 +101,12 @@ export function SocialFeed({ initialPosts, circles, profiles, persistent, initia
   }
 
   const filteredPosts = posts.filter((post) => (!selectedCircle || post.circleId === selectedCircle) && (!initialProfileId || post.profileId === initialProfileId));
+  const profileReturnTo = profileTimeline && initialProfileId ? `/circle/profiles/${encodeURIComponent(initialProfileId)}/timeline` : "/social";
+  const publicProfileHref = (targetProfileId: string) => `/circle/profiles/${encodeURIComponent(targetProfileId)}?view=public&from=${encodeURIComponent(profileId)}&returnTo=${encodeURIComponent(profileReturnTo)}`;
 
   return <div className={`social-layout${profileTimeline ? " profile-timeline-layout" : ""}`}>
     <aside className="social-sidebar">
-      <div className="social-current-profile"><EntityAvatar className="social-avatar" name={profiles.find((profile) => profile.id === profileId)?.name ?? "John Doe"} avatarUrl={profiles.find((profile) => profile.id === profileId)?.avatarUrl} /><div><strong>{profiles.find((profile) => profile.id === profileId)?.name ?? "John Doe"}</strong><small>Active profile</small></div></div>
+      <div className="social-current-profile"><EntityAvatar className="social-avatar" name={profiles.find((profile) => profile.id === profileId)?.name ?? "John Doe"} avatarUrl={profiles.find((profile) => profile.id === profileId)?.avatarUrl} href={publicProfileHref(profileId)} /><div><strong>{profiles.find((profile) => profile.id === profileId)?.name ?? "John Doe"}</strong><small>Active profile</small></div></div>
       <div className="social-side-heading">Your Circles</div>
       <button className={`social-filter${selectedCircle === "" ? " active" : ""}`} onClick={() => setSelectedCircle("")}>All Circles</button>
       {circles.map((circle) => <button key={circle.id} className={`social-filter${selectedCircle === circle.id ? " active" : ""}`} onClick={() => setSelectedCircle(circle.id)}><EntityAvatar className="circle-initial" name={circle.name} avatarUrl={circle.avatarUrl} fallback={circle.name.slice(0, 1)} />{circle.name}</button>)}
@@ -141,7 +143,7 @@ export function SocialFeed({ initialPosts, circles, profiles, persistent, initia
       {notice && <p className="form-error" role="status">{notice}</p>}
       <div className={wall ? "social-post-grid" : "social-post-list"}>
         {filteredPosts.map((post) => <article className="social-post" id={post.id} key={post.id}>
-          <header className="social-post-header"><EntityAvatar className="social-avatar" name={post.author} avatarUrl={profiles.find((profile) => profile.id === post.profileId)?.avatarUrl ?? post.avatarUrl} /><div className="social-post-author"><strong>{post.author}</strong><span>{post.circleName || (post.circleId ? "Shared with this profile" : "Public feed")} · {new Date(post.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</span></div><span className={`post-kind-label ${post.kind}`}>{post.kind === "debate" ? "Debate" : post.kind === "event" ? "Event" : post.kind === "alert" ? "Alert" : "Post"}</span></header>
+          <header className="social-post-header"><EntityAvatar className="social-avatar" name={post.author} avatarUrl={profiles.find((profile) => profile.id === post.profileId)?.avatarUrl ?? post.avatarUrl} href={publicProfileHref(post.profileId)} /><div className="social-post-author"><strong>{post.author}</strong><span>{post.circleName || (post.circleId ? "Shared with this profile" : "Public feed")} · {new Date(post.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}</span></div><span className={`post-kind-label ${post.kind}`}>{post.kind === "debate" ? "Debate" : post.kind === "event" ? "Event" : post.kind === "alert" ? "Alert" : "Post"}</span></header>
           <div className="social-post-copy">{post.title !== "Post" && <h2>{post.title}</h2>}{post.body && <p>{post.body}</p>}</div>
           <MediaGallery media={post.media} />
           {post.kind === "event" && post.metadata?.startsAt && <p className="social-post-meta-detail">Event · {new Date(post.metadata.startsAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}{post.metadata.location && ` · ${post.metadata.location}`}</p>}

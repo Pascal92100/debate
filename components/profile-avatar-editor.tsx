@@ -1,13 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { EntityAvatar } from "@/components/avatar-picker";
 import { AvatarPicker } from "@/components/avatar-picker";
 
-export function ProfileAvatarEditor({ profileId, initialAvatarUrl }: { profileId: string; initialAvatarUrl?: string | null }) {
+export function ProfileAvatarEditor({ profileId, profileName, initialAvatarUrl }: { profileId: string; profileName: string; initialAvatarUrl?: string | null }) {
+  const router = useRouter();
   const [avatarUrl, setAvatarUrl] = useState(initialAvatarUrl ?? null);
   const [error, setError] = useState("");
 
   async function save(nextUrl: string | null) {
+    const previousUrl = avatarUrl;
     setAvatarUrl(nextUrl);
     setError("");
     const response = await fetch(`/api/social/profiles/${encodeURIComponent(profileId)}`, {
@@ -17,10 +21,11 @@ export function ProfileAvatarEditor({ profileId, initialAvatarUrl }: { profileId
     }).catch(() => null);
     const result = await response?.json().catch(() => null);
     if (!response?.ok) {
-      setAvatarUrl(initialAvatarUrl ?? null);
+      setAvatarUrl(previousUrl);
       setError(result?.error || "The profile photo could not be saved.");
-    }
+    } else router.refresh();
   }
 
-  return <div className="profile-avatar-editor"><AvatarPicker profileId={profileId} value={avatarUrl} onChange={(url) => void save(url)} />{error && <span className="form-error" role="alert">{error}</span>}</div>;
+  const publicHref = `/circle/profiles/${encodeURIComponent(profileId)}?view=public&from=${encodeURIComponent(profileId)}&returnTo=${encodeURIComponent(`/circle/profiles/${profileId}`)}`;
+  return <div className="profile-avatar-editor"><EntityAvatar className="social-avatar social-avatar-large profile-live-avatar" name={profileName} avatarUrl={avatarUrl} href={publicHref} /><AvatarPicker profileId={profileId} value={avatarUrl} onChange={(url) => void save(url)} showPreview={false} />{error && <span className="form-error" role="alert">{error}</span>}</div>;
 }

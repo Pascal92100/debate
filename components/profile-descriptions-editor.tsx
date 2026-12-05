@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { AccountDescription, DescriptionField, ProfileDescription, SocialCircle, SocialProfile } from "@/lib/social";
 import { contextThemeAccess, descriptionRelationships, descriptionThemeAccess, descriptionThemes, relationshipStatusOptions, type ThemeDefinition } from "@/lib/profile-description-taxonomy";
 import { ContentFilterOption, contentFilters } from "@/components/profile-create-form";
+import { ProfileAvatarEditor } from "@/components/profile-avatar-editor";
 export { contextThemeAccess, descriptionRelationships, descriptionThemeAccess, descriptionThemes, relationshipStatusOptions } from "@/lib/profile-description-taxonomy";
 
 const visibilityDurations = [["permanent", "Permanent"], ["1h", "1 hour"], ["1d", "1 day"], ["1w", "1 week"]] as const;
@@ -133,7 +134,7 @@ export function ProfileDescriptionsEditor({ profile, initialDescription, account
     <section className="description-editor">
       {!persistent && <p className="notice social-notice">Demo data: changes remain in memory until the server restarts.</p>}
       <header className="description-editor-heading">
-        <div><p>Every item is optional. Account details are available here but only used when enabled.</p></div>
+        <div className="description-editor-identity"><ProfileAvatarEditor profileId={profile.id} profileName={profile.name} initialAvatarUrl={profile.avatarUrl} /><p>Every item is optional. Account details are available here but only used when enabled.</p></div>
         <div className="description-heading-actions"><button className="button-primary" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</button></div>
       </header>
 

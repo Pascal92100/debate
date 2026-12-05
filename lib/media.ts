@@ -9,7 +9,7 @@ export function validAvatarUrl(value: unknown): value is string {
   if (typeof value !== "string") return false;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && url.hostname.endsWith(".blob.vercel-storage.com");
+    return url.protocol === "https:" && (url.hostname.endsWith(".public.blob.vercel-storage.com") || url.hostname.endsWith(".private.blob.vercel-storage.com"));
   } catch {
     return false;
   }

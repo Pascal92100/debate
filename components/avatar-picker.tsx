@@ -1,12 +1,14 @@
 "use client";
 
 import { ChangeEvent, useRef, useState } from "react";
+import Link from "next/link";
 
-export function EntityAvatar({ name, avatarUrl, className, fallback }: { name: string; avatarUrl?: string | null; className: string; fallback?: string }) {
-  return <span className={className}>{avatarUrl ? <img src={avatarUrl} alt={`${name} photo`} /> : fallback ?? name.slice(0, 2).toUpperCase()}</span>;
+export function EntityAvatar({ name, avatarUrl, className, fallback, href, title }: { name: string; avatarUrl?: string | null; className: string; fallback?: string; href?: string; title?: string }) {
+  const content = <>{avatarUrl ? <img src={avatarUrl} alt={`${name} photo`} /> : fallback ?? name.slice(0, 2).toUpperCase()}</>;
+  return href ? <Link className={`${className} entity-avatar-link`} href={href} aria-label={`View ${name}'s public profile`} title={title ?? `View ${name}'s public profile`}>{content}</Link> : <span className={className}>{content}</span>;
 }
 
-export function AvatarPicker({ profileId, value, onChange, label = "Profile photo" }: { profileId: string; value?: string | null; onChange: (url: string | null) => void; label?: string }) {
+export function AvatarPicker({ profileId, value, onChange, label = "Profile photo", showPreview = true }: { profileId: string; value?: string | null; onChange: (url: string | null) => void; label?: string; showPreview?: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -37,7 +39,7 @@ export function AvatarPicker({ profileId, value, onChange, label = "Profile phot
 
   return <div className="avatar-picker">
     <input ref={inputRef} className="avatar-picker-input" type="file" accept="image/*" onChange={upload} />
-    <div className="avatar-picker-preview" aria-label={label}>{value ? <img src={value} alt={label} /> : <span aria-hidden="true">＋</span>}</div>
+    {showPreview && <div className="avatar-picker-preview" aria-label={label}>{value ? <img src={value} alt={label} /> : <span aria-hidden="true">＋</span>}</div>}
     <div className="avatar-picker-actions"><button className="button-secondary" type="button" disabled={busy || !profileId} onClick={() => inputRef.current?.click()}>{busy ? "Uploading…" : value ? "Change photo" : "Add photo"}</button>{value && <button className="text-action" type="button" disabled={busy} onClick={() => { onChange(null); setError(""); }}>Remove</button>}</div>
     {error && <span className="form-error" role="alert">{error}</span>}
   </div>;

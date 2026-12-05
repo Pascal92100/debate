@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import type { Comment, Debate } from "@/lib/debates";
 import { filterDebateComments, isStatusFilter, type DebateFilter, type DebateReportState } from "@/lib/debate-filters";
 import { getDebateFocus } from "@/lib/debate-focus";
@@ -8,6 +9,7 @@ import { CommentForm, ReplyDraftProvider } from "@/components/comment-form";
 import { DebateControls } from "@/components/debate-controls";
 import { DeleteEntityButton } from "@/components/delete-entity-button";
 import { MediaGallery } from "@/components/media-gallery";
+import { EntityAvatar } from "@/components/avatar-picker";
 
 const reportReasons = [
   { icon: "🚫", label: "Prohibited" },
@@ -162,7 +164,7 @@ function ArgumentLines({ debateId, parentId, parentReplyTo, paragraphs, children
 }
 
 function CommentCard({ debateId, node, ownedProfileIds, authorProfileId, evaluationState, onEvaluate, depth = 0 }: { debateId: string; node: Comment; ownedProfileIds: string[]; authorProfileId: string; evaluationState: EvaluationState; onEvaluate: (argumentId: string, value: string) => void; depth?: number }) {
-  const { filtering, statuses } = useContext(ReportContext);
+  const { filtering, statuses, profileId } = useContext(ReportContext);
   const focus = useContext(FocusContext);
   const [globalRepliesOpen] = useState(filtering);
   const [editing, setEditing] = useState(false);
@@ -174,7 +176,7 @@ function CommentCard({ debateId, node, ownedProfileIds, authorProfileId, evaluat
   const status = statuses[node.id];
 
   return <article className="thread-message" style={{ "--depth": Math.min(depth, 4) } as React.CSSProperties}>
-    <header className="thread-message-header"><span><strong>{node.author}</strong></span><span className="thread-message-tools"><span className="message-confidence" title="Confidence">💪 {node.confidence}%</span>{!locked && node.authorProfileId && ownedProfileIds.includes(node.authorProfileId) && <DeleteEntityButton endpoint={`/api/debates/${encodeURIComponent(debateId)}/comments/${encodeURIComponent(node.id)}`} label="Delete my reply" confirmation="Delete this reply and all replies below it? This cannot be undone." iconOnly />}</span></header>
+    <header className="thread-message-header"><span className="thread-message-author">{node.authorProfileId ? <Link href={`/circle/profiles/${encodeURIComponent(node.authorProfileId)}?view=public&from=${encodeURIComponent(profileId ?? authorProfileId)}&returnTo=${encodeURIComponent(`/debates/${debateId}`)}`} aria-label={`View ${node.author}'s public profile`}><EntityAvatar className="social-avatar thread-author-avatar" name={node.author} avatarUrl={node.authorAvatarUrl} fallback={node.author.slice(0, 2).toUpperCase()} /><strong>{node.author}</strong></Link> : <strong>{node.author}</strong>}</span><span className="thread-message-tools"><span className="message-confidence" title="Confidence">💪 {node.confidence}%</span>{!locked && node.authorProfileId && ownedProfileIds.includes(node.authorProfileId) && <DeleteEntityButton endpoint={`/api/debates/${encodeURIComponent(debateId)}/comments/${encodeURIComponent(node.id)}`} label="Delete my reply" confirmation="Delete this reply and all replies below it? This cannot be undone." iconOnly />}</span></header>
     {node.definitions?.length ? <details className="data-accordion"><summary>Definitions <span>{node.definitions.length}</span></summary><div>{node.definitions.map((item, index) => <p key={index}>{typeof item === "string" ? item : item.text}</p>)}</div></details> : null}
     {node.facts?.length ? <details className="data-accordion"><summary>Facts and references <span>{node.facts.length}</span></summary><div>{node.facts.map((item, index) => <p key={index}>{typeof item === "string" ? item : item.text}</p>)}</div></details> : null}
     <div className="thread-message-title-row">{status?.selected.includes("🆕") && status.forkDebateId ? <a className="thread-message-title thread-title-toggle" href={`/debates/${encodeURIComponent(status.forkDebateId)}?profileId=${encodeURIComponent(authorProfileId)}`}>{node.title}<span className="global-reply-count">↳ {globalReplies.length}</span></a> : <button className="thread-message-title thread-title-toggle" type="button" aria-expanded={focus.focusId ? focus.ancestors.has(node.id) : globalRepliesOpen} disabled={globalReplies.length === 0 || locked} onClick={() => focus.toggle(node.id)}>{node.title}<span className="global-reply-count">↳ {globalReplies.length}</span></button>}{locked ? <InlineArgumentBadges id={node.id} /> : <><InlineArgumentBadges id={node.id} /><ArgumentMenus id={node.id} text={`${node.title}\n${text}`} locked={locked} onReply={() => document.getElementById(`reply-global-${node.id}`)?.click()} onEdit={() => setEditing(true)} onFork={(forkId) => window.location.assign(`/debates/${encodeURIComponent(forkId)}?profileId=${encodeURIComponent(authorProfileId)}`)} /></>}{node.evaluation && <span className="evaluation-badge" title="Reply evaluation">{node.evaluation}</span>}</div>
@@ -197,7 +199,7 @@ function rootPostId(debate: Debate) {
   return targets.some((target) => target === "p1" || target.startsWith("p1-")) ? "p1" : debate.id;
 }
 
-export function ThreadView({ debate, comments, ownedProfileIds = [], evaluatorProfileId, initialEvaluations = {}, initialReports = {}, initialStatuses = {} }: { debate: Debate; comments: Comment[]; ownedProfileIds?: string[]; evaluatorProfileId?: string; initialEvaluations?: EvaluationState; initialReports?: DebateReportState; initialStatuses?: StatusState }) {
+export function ThreadView({ debate, debateAuthor, comments, ownedProfileIds = [], evaluatorProfileId, initialEvaluations = {}, initialReports = {}, initialStatuses = {} }: { debate: Debate; debateAuthor?: { id: string; name: string; avatar: string; avatarUrl?: string | null }; comments: Comment[]; ownedProfileIds?: string[]; evaluatorProfileId?: string; initialEvaluations?: EvaluationState; initialReports?: DebateReportState; initialStatuses?: StatusState }) {
   const authorProfileId = evaluatorProfileId ?? ownedProfileIds.find((profileId) => profileId !== "") ?? "profile-john";
   const [evaluationState, setEvaluationState] = useState(initialEvaluations);
   const [evaluationError, setEvaluationError] = useState("");
@@ -263,7 +265,7 @@ export function ThreadView({ debate, comments, ownedProfileIds = [], evaluatorPr
     <header className="debate-heading debate-heading-thread">
       <p className="eyebrow">Open debate</p>
       <div className="debate-title-with-actions">{statuses[debate.id]?.selected.includes("🆕") && statuses[debate.id]?.forkDebateId ? <h1 className="serif"><a href={`/debates/${encodeURIComponent(statuses[debate.id].forkDebateId!)}?profileId=${encodeURIComponent(authorProfileId)}`}>{debate.title}</a></h1> : <h1 className="serif">{debate.title}</h1>}{statuses[debate.id]?.locked ? <InlineArgumentBadges id={debate.id} /> : <><InlineArgumentBadges id={debate.id} /><ArgumentMenus id={debate.id} text={`${debate.title}\n${debate.content.join("\n")}`} onReply={() => document.getElementById(`reply-debate-${debate.id}`)?.click()} onFork={(forkId) => window.location.assign(`/debates/${encodeURIComponent(forkId)}?profileId=${encodeURIComponent(authorProfileId)}`)} /></>}</div>
-      <div className="debate-meta"><span>Opened by <strong>{debate.from || "Participant"}</strong></span><span>Starting point: <strong>{debate.start || "discussion"}</strong></span><span>Theme: <strong>{debate.theme === "economy-tech" ? "Economy / work / tech" : debate.theme || "—"}</strong></span><span>Mode: <strong>{debate.antiReaction ? "🐢 Slow mode" : "⚡ Normal"}</strong></span><span>Confidence: <strong>{debate.confidence ?? 0}%</strong> 💪</span><span>Icon: <strong>{debate.icon || "—"}</strong></span></div>
+      <div className="debate-meta"><span className="debate-author-meta">Opened by {debateAuthor ? <Link href={`/circle/profiles/${encodeURIComponent(debateAuthor.id)}?view=public&from=${encodeURIComponent(authorProfileId)}&returnTo=${encodeURIComponent(`/debates/${debate.id}`)}`} aria-label={`View ${debateAuthor.name}'s public profile`}><EntityAvatar className="social-avatar debate-author-avatar" name={debateAuthor.name} avatarUrl={debateAuthor.avatarUrl} fallback={debateAuthor.avatar} /><strong>{debateAuthor.name}</strong></Link> : <strong>{debate.from || "Participant"}</strong>}</span><span>Starting point: <strong>{debate.start || "discussion"}</strong></span><span>Theme: <strong>{debate.theme === "economy-tech" ? "Economy / work / tech" : debate.theme || "—"}</strong></span><span>Mode: <strong>{debate.antiReaction ? "🐢 Slow mode" : "⚡ Normal"}</strong></span><span>Confidence: <strong>{debate.confidence ?? 0}%</strong> 💪</span><span>Icon: <strong>{debate.icon || "—"}</strong></span></div>
       {debate.sourcePostId && <a className="source-post-link" href={`/social#${encodeURIComponent(debate.sourcePostId)}`}>View original post in Circles →</a>}
     </header>
     <DebateControls safe={safe} onSafeChange={(value) => { setSafe(value); setFocusHistory([]); }} mode={mode} onModeChange={(value) => { setMode(value); setFocusHistory([]); }} />

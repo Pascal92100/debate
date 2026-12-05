@@ -23,7 +23,7 @@ export default async function DebatePage({ params, searchParams }: { params: Pro
     <main className="debate-shell">
       <nav className="debate-return-links" aria-label="Debate navigation"><Link href={ownedAuthor ? `/circle/profiles/${encodeURIComponent(ownedAuthor.id)}/discussions` : "/circle"} className="back-link">← {ownedAuthor ? `${ownedAuthor.name} discussions` : "Circles account"}</Link><Link href={debate.authorProfileId ? `/debates?profileId=${encodeURIComponent(debate.authorProfileId)}` : "/debates"} className="back-link">← All debates</Link></nav>
       {!persistent && <p className="notice">Demo mode: contributions are temporary. Set DATABASE_URL to keep them.</p>}
-      <ThreadView debate={debate} comments={comments} ownedProfileIds={ownProfiles.map((profile) => profile.id)} evaluatorProfileId={evaluatorProfile?.id} initialEvaluations={evaluations} initialReports={reports} initialStatuses={statuses} />
+      <ThreadView debate={debate} debateAuthor={ownedAuthor ? { id: ownedAuthor.id, name: ownedAuthor.name, avatar: ownedAuthor.avatar, avatarUrl: ownedAuthor.avatarUrl } : undefined} comments={comments} ownedProfileIds={ownProfiles.map((profile) => profile.id)} evaluatorProfileId={evaluatorProfile?.id} initialEvaluations={evaluations} initialReports={reports} initialStatuses={statuses} />
       {debate.authorProfileId && profiles.some((profile) => profile.id === debate.authorProfileId) && <DeleteEntityButton endpoint={`/api/debates/${encodeURIComponent(debate.id)}`} label="Delete debate" confirmation="Permanently delete this debate and all of its replies? This cannot be undone." redirectTo="/debates" />}
     </main>
   );

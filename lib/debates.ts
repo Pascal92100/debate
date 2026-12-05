@@ -34,6 +34,7 @@ export type Comment = {
   id: string;
   author: string;
   authorProfileId?: string;
+  authorAvatarUrl?: string | null;
   confidence: number;
   title: string;
   evaluation?: string;
@@ -292,24 +293,28 @@ export async function createComment(debateId: string, input: { replyTo: string; 
   const sql = persistent ? database() : null;
   let authorProfileId: string | undefined;
   let author = "John Doe";
+  let authorAvatarUrl: string | null = null;
   if (sql) {
     const accountId = await getSessionAccountId();
     if (!accountId) return null;
-    const profiles = await sql`SELECT id, name FROM profiles WHERE account_id = ${accountId} AND kind = 'individual' AND (${input.profileId ?? ""} = '' OR id = ${input.profileId ?? ""}) ORDER BY created_at LIMIT 1`;
+    const profiles = await sql`SELECT id, name, avatar_url AS "avatarUrl" FROM profiles WHERE account_id = ${accountId} AND kind = 'individual' AND (${input.profileId ?? ""} = '' OR id = ${input.profileId ?? ""}) ORDER BY created_at LIMIT 1`;
     if (!profiles.length) return null;
     authorProfileId = profiles[0].id as string;
     author = profiles[0].name as string;
+    authorAvatarUrl = profiles[0].avatarUrl as string | null;
   } else {
-    const social = globalThis as typeof globalThis & { __socialState?: { profiles: Array<{ id: string; accountId: string; kind: string; name: string }> } };
+    const social = globalThis as typeof globalThis & { __socialState?: { profiles: Array<{ id: string; accountId: string; kind: string; name: string; avatarUrl?: string | null }> } };
     const profile = social.__socialState?.profiles.find((item) => item.accountId === "account-demo" && item.kind === "individual" && (!input.profileId || item.id === input.profileId));
     if (!profile) return null;
     authorProfileId = profile.id;
     author = profile.name;
+    authorAvatarUrl = profile.avatarUrl ?? null;
   }
   const comment: Comment = {
     id: `post_${Date.now()}_${crypto.randomUUID().slice(0, 8)}`,
     author,
     authorProfileId,
+    authorAvatarUrl,
     confidence: 50,
     title: input.title?.trim() || paragraphTexts[0]?.slice(0, 72) || "Reply",
     evaluation: input.evaluation,
