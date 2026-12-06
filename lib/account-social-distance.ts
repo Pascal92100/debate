@@ -39,7 +39,7 @@ export const getAccountSocialDistanceMap = cache(computeAccountSocialDistanceMap
 async function computeAccountSocialDistanceMap(viewerAccountId: string): Promise<Map<string, number>> {
   const sql = database();
   if (!sql || !await isPersistentStore()) {
-    const globalSocial = globalThis as typeof globalThis & { __socialState?: { profiles: SocialProfile[] } };
+    const globalSocial = globalThis as typeof globalThis & { __socialState?: { profiles: SocialProfile[]; follows?: Array<{ followerProfileId: string; followedProfileId: string }> } };
     const profiles = globalSocial.__socialState?.profiles ?? await listProfilesCached();
     const accountIds = [...new Set(profiles.map((profile) => profile.accountId))];
     const edges: Array<{ sourceId: string; targetId: string }> = [];
@@ -48,6 +48,7 @@ async function computeAccountSocialDistanceMap(viewerAccountId: string): Promise
       const second = profiles.find((profile) => profile.id === secondProfileId);
       if (first && second && first.accountId !== second.accountId) edges.push({ sourceId: first.accountId, targetId: second.accountId });
     };
+    for (const follow of globalSocial.__socialState?.follows ?? []) addProfileEdge(follow.followerProfileId, follow.followedProfileId);
     for (const metaProfile of profiles.filter((profile) => profile.kind === "meta")) {
       for (let index = 0; index < (metaProfile.members ?? []).length; index += 1) {
         for (const memberId of metaProfile.members!.slice(index + 1)) addProfileEdge(metaProfile.members![index], memberId);

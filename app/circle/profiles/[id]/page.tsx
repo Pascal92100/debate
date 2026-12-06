@@ -10,7 +10,7 @@ import { getSessionAccountId } from "@/lib/auth";
 import { listMetaProfileMembers, listMetaProfilesForMember } from "@/lib/meta-profile-invitations";
 import { getUnreadProfileAlertCount } from "@/lib/profile-modules";
 import { getPublicProfileView } from "@/lib/public-profile";
-import { listProfilesCached, markProfileActive } from "@/lib/social";
+import { listCircles, listProfilesCached, markProfileActive } from "@/lib/social";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +42,9 @@ export default async function CircleProfilePage({ params, searchParams }: { para
     if (viewerProfileId) currentQuery.set("from", viewerProfileId);
     currentQuery.set("returnTo", returnTo);
     const currentUrl = `/circle/profiles/${encodeURIComponent(id)}?${currentQuery.toString()}`;
-    return <PublicProfileView view={publicView} returnTo={returnTo} currentUrl={currentUrl} viewerProfileId={viewerProfileId} viewerProfiles={viewerProfiles} isMemberOfMetaProfile={joinedMetaProfile} />;
+    const canFollow = viewerProfileId !== id;
+    const followCircles = canFollow ? (await listCircles()).map(({ id: circleId, name, ownerProfileId }) => ({ id: circleId, name, ownerProfileId })) : [];
+    return <PublicProfileView view={publicView} returnTo={returnTo} currentUrl={currentUrl} viewerProfileId={viewerProfileId} viewerProfiles={viewerProfiles} isMemberOfMetaProfile={joinedMetaProfile} followCircles={followCircles} canFollow={canFollow} />;
   }
   if (!profile) notFound();
   if (isOwner && !publicPreview) await markProfileActive(profile.id);

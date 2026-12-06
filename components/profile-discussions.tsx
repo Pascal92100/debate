@@ -57,7 +57,7 @@ export function ProfileDiscussions({ profile, initialDiscussions, debates, circl
             <div className="profile-post-meta">{latest ? new Date(latest.createdAt).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) : "No messages"} · {discussion.messages.length} {discussion.messages.length === 1 ? "message" : "messages"}</div>
             <strong>{discussion.title}</strong><small>{latest ? `${latest.author}: ${latest.body}` : "Open discussion"}</small>
           </Link>
-          {discussion.profileId === profile.id && <DeleteEntityButton endpoint={`/api/discussions/${encodeURIComponent(discussion.id)}`} label="Delete discussion" confirmation={`Delete “${discussion.title}” and its messages? This cannot be undone.`} iconOnly />}
+          {discussion.profileId === profile.id && <DeleteEntityButton endpoint={`/api/discussions/${encodeURIComponent(discussion.id)}`} label="Delete discussion" confirmation={`Delete “${discussion.title}” and its messages? This cannot be undone.`} iconOnly onDeleted={() => setDiscussions((current) => current.filter((item) => item.id !== discussion.id))} />}
         </article>;
       })}</div> : <p className="account-empty">No simple discussions started by this profile yet.</p>}
     </section>

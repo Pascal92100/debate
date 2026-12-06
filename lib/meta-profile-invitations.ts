@@ -69,9 +69,17 @@ export async function contactGraphFor(profileIds: string[]) {
   if (!profileIds.length) return graph;
   const sql = await invitationDatabase();
   if (!sql) {
-    const globalSocial = globalThis as typeof globalThis & { __socialState?: { profiles: SocialProfile[] } };
+    const globalSocial = globalThis as typeof globalThis & { __socialState?: { profiles: SocialProfile[]; follows?: Array<{ followerProfileId: string; followedProfileId: string }> } };
     const allProfiles = globalSocial.__socialState?.profiles ?? [];
     const sourceSet = new Set(profileIds);
+    for (const follow of globalSocial.__socialState?.follows ?? []) {
+      for (const [sourceId, contactId] of [[follow.followerProfileId, follow.followedProfileId], [follow.followedProfileId, follow.followerProfileId]]) {
+        if (!sourceSet.has(sourceId)) continue;
+        const contacts = graph.get(sourceId) ?? new Set<string>();
+        contacts.add(contactId);
+        graph.set(sourceId, contacts);
+      }
+    }
     for (const metaProfile of allProfiles.filter((profile) => profile.kind === "meta")) {
       const members = metaProfile.members ?? [];
       for (const sourceId of members.filter((memberId) => sourceSet.has(memberId))) {
@@ -208,7 +216,7 @@ export async function createMetaProfileInvitation(metaProfileId: string, inviter
     const metaRows = await sql`SELECT id FROM profiles WHERE id = ${metaProfileId} AND kind = 'meta' AND account_id = ${accountId} LIMIT 1`;
     if (!metaRows.length) return null;
     if (invitedProfileId) {
-      const targetRows = await sql`SELECT id, name FROM profiles WHERE id = ${invitedProfileId} AND kind = 'individual' AND (visibility = 'all' OR account_id = ${accountId}) LIMIT 1`;
+      const targetRows = await sql`SELECT id, name FROM profiles WHERE id = ${invitedProfileId} AND kind = 'individual' LIMIT 1`;
       if (!targetRows.length) return null;
       const alreadyRepresented = await sql`SELECT 1 FROM meta_profile_members mm JOIN profiles member ON member.id = mm.member_profile_id WHERE mm.meta_profile_id = ${metaProfileId} AND member.account_id = (SELECT account_id FROM profiles WHERE id = ${invitedProfileId}) LIMIT 1`;
       if (alreadyRepresented.length) return null;

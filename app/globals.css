@@ -126,6 +126,9 @@ h1, .serif { font-family: "Newsreader", Georgia, serif; font-weight: 500; }
 .social-compose-form label { display: grid; gap: 5px; color: var(--muted); font-size: 10px; font-weight: 600; }
 .publication-format-picker { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; border: 0; }
 .publication-format-picker legend { width: 100%; margin-bottom: 2px; color: var(--muted); font-size: 10px; font-weight: 600; }
+.debate-target-signals { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.debate-target-signals label { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; font-size: 10px; }
+.debate-target-signals input { accent-color: var(--green); }
 .social-compose-form .publication-format-picker > .goal-option { display: inline-flex; width: auto; }
 .social-compose-form input, .social-compose-form textarea, .social-compose-form select { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 0; outline: none; background: #fff; color: var(--ink); font-size: 12px; }
 .social-compose-form textarea { min-height: 77px; resize: vertical; line-height: 1.5; }
@@ -564,6 +567,15 @@ h1, .serif { font-family: "Newsreader", Georgia, serif; font-weight: 500; }
 .contact-circle-options label { align-items: center; font-size: 10px; }
 .public-profile-meta { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 8px; color: var(--muted); font-size: 9px; }
 .public-profile-meta > span { display: inline-flex; align-items: center; gap: 5px; }
+.follow-profile-control { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 12px; }
+.follow-profile-dialog { width: min(440px, calc(100% - 32px)); max-height: calc(100% - 32px); margin: auto; overflow: auto; padding: 20px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.follow-profile-dialog::backdrop { background: rgba(0, 0, 0, .5); }
+.follow-profile-dialog form { display: grid; gap: 12px; }
+.follow-profile-dialog h2, .follow-profile-dialog p { margin: 0; }
+.follow-profile-dialog h2 { font-family: "Newsreader", Georgia, serif; font-size: 22px; font-weight: 500; }
+.follow-profile-dialog label { display: grid; gap: 5px; font-size: 12px; font-weight: 700; }
+.follow-profile-dialog select { width: 100%; min-width: 0; padding: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.follow-profile-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .presence-indicator { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #89918c; }
 .presence-indicator.is-online { background: #31875a; }
 .profile-signal-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0 0 16px; border: 1px solid var(--line); background: var(--line); }

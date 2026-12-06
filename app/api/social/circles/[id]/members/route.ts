@@ -17,7 +17,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const direct = owner ? await contactGraphFor([owner.id]) : new Map<string, Set<string>>();
   const allowed = new Set([...profiles.filter((profile) => profile.accountId === owner?.accountId).map((profile) => profile.id), ...(direct.get(circle.ownerProfileId) ?? [])]);
   const results = await searchDiscoverableProfiles(query, "individual", circle.ownerProfileId);
-  return NextResponse.json({ profiles: results.filter((profile) => allowed.has(profile.id) && !members.some((member) => member.id === profile.id)) });
+  const ownProfiles = profiles.filter((profile) => profile.kind === "individual" && profile.accountId === owner?.accountId && `${profile.name} ${profile.bio}`.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  const candidates = [...ownProfiles, ...results].filter((profile, index, all) => all.findIndex((candidate) => candidate.id === profile.id) === index);
+  return NextResponse.json({ profiles: candidates.filter((profile) => allowed.has(profile.id) && !members.some((member) => member.id === profile.id)) });
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

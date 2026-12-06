@@ -139,6 +139,7 @@ type SocialState = {
   descriptions: ProfileDescription[];
   accountDescription: AccountDescription;
   reactions: Array<{ postId: string; profileId: string; reaction: string }>;
+  follows: Array<{ followerProfileId: string; followedProfileId: string }>;
   persistentReady: boolean;
 };
 
@@ -150,9 +151,11 @@ const state = globalSocial.__socialState ??= {
   descriptions: structuredClone(fixture.descriptions) as ProfileDescription[],
   accountDescription: demoAccountDescription(),
   reactions: [],
+  follows: [],
   persistentReady: false
 };
 state.accountDescription ??= demoAccountDescription();
+state.follows ??= [];
 const demoProfileId = "profile-john";
 
 async function useDatabase() {
@@ -1016,6 +1019,17 @@ export async function addOwnCircleMember(circleId: string, profileId: string) {
       OR EXISTS (SELECT 1 FROM meta_profile_members mine JOIN meta_profile_members theirs ON theirs.meta_profile_id = mine.meta_profile_id WHERE mine.member_profile_id = owner.id AND theirs.member_profile_id = target.id)
     ) ON CONFLICT (circle_id, profile_id) DO UPDATE SET status = 'active' RETURNING profile_id`;
   return rows.length > 0;
+}
+
+export function followDemoProfileInCircle(circleId: string, followerProfileId: string, targetProfileId: string) {
+  const circle = state.circles.find((item) => item.id === circleId && item.ownerProfileId === followerProfileId);
+  const follower = state.profiles.find((item) => item.id === followerProfileId && item.accountId === "account-demo");
+  const target = state.profiles.find((item) => item.id === targetProfileId);
+  if (!circle || !follower || !target || followerProfileId === targetProfileId) return false;
+  if (!state.follows.some((follow) => follow.followerProfileId === followerProfileId && follow.followedProfileId === targetProfileId)) state.follows.push({ followerProfileId, followedProfileId: targetProfileId });
+  circle.memberProfileIds = [...new Set([...(circle.memberProfileIds ?? [followerProfileId]), targetProfileId])];
+  circle.memberCount = circle.memberProfileIds.length;
+  return true;
 }
 
 export async function removeOwnCircleMember(circleId: string, profileId: string) {
