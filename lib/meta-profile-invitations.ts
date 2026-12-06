@@ -210,6 +210,8 @@ export async function createMetaProfileInvitation(metaProfileId: string, inviter
     if (invitedProfileId) {
       const targetRows = await sql`SELECT id, name FROM profiles WHERE id = ${invitedProfileId} AND kind = 'individual' AND (visibility = 'all' OR account_id = ${accountId}) LIMIT 1`;
       if (!targetRows.length) return null;
+      const alreadyRepresented = await sql`SELECT 1 FROM meta_profile_members mm JOIN profiles member ON member.id = mm.member_profile_id WHERE mm.meta_profile_id = ${metaProfileId} AND member.account_id = (SELECT account_id FROM profiles WHERE id = ${invitedProfileId}) LIMIT 1`;
+      if (alreadyRepresented.length) return null;
       const discoverable = await searchDiscoverableProfiles(targetRows[0].name as string, "individual", metaProfileId);
       if (!discoverable.some((profile) => profile.id === invitedProfileId)) return null;
       invitation.invitedProfileName = targetRows[0].name as string;
@@ -223,6 +225,7 @@ export async function createMetaProfileInvitation(metaProfileId: string, inviter
   if (invitedProfileId) {
     const target = profiles.find((profile) => profile.id === invitedProfileId && profile.kind === "individual");
     if (!target || !(await searchDiscoverableProfiles(target.name, "individual", metaProfileId)).some((profile) => profile.id === invitedProfileId)) return null;
+    if ((metaProfile.members ?? []).some((memberId) => profiles.find((profile) => profile.id === memberId)?.accountId === target.accountId)) return null;
     invitation.invitedProfileName = target.name;
     await createProfileAlert(invitedProfileId, "meta_profile_invitation", { title: "Meta-profile invitation", message: `${metaProfile.name} invited this profile to join.`, invitationToken: invitation.token, metaProfileName: metaProfile.name });
   }
@@ -263,6 +266,8 @@ export async function respondToMetaProfileInvitation(token: string, action: "acc
       if (!memberProfileId || !profiles.some((profile) => profile.id === memberProfileId && profile.kind === "individual")) return false;
       const metaProfile = globalSocial.__socialState?.profiles.find((profile) => profile.id === invitation.metaProfileId);
       if (!metaProfile) return false;
+      const memberAccountId = profiles.find((profile) => profile.id === memberProfileId)?.accountId;
+      if ((metaProfile.members ?? []).some((id) => profiles.find((profile) => profile.id === id)?.accountId === memberAccountId)) return false;
       metaProfile.members = [...new Set([...(metaProfile.members ?? []), memberProfileId])];
       metaProfile.memberRoles = { ...metaProfile.memberRoles, [memberProfileId]: "member" };
     }
@@ -285,6 +290,7 @@ export async function respondToMetaProfileInvitation(token: string, action: "acc
   const rows = await sql`WITH invitation AS (
       UPDATE meta_profile_invitations SET status = 'accepted', represented_profile_id = ${memberProfileId}, responded_at = NOW()
       WHERE token = ${token} AND status = 'pending'
+        AND NOT EXISTS (SELECT 1 FROM meta_profile_members mm JOIN profiles member ON member.id = mm.member_profile_id WHERE mm.meta_profile_id = meta_profile_invitations.meta_profile_id AND member.account_id = ${accountId})
         AND (invited_profile_id = ${memberProfileId} OR (invited_profile_id IS NULL AND ${memberProfileId} IN (SELECT id FROM profiles WHERE account_id = ${accountId} AND kind = 'individual')))
       RETURNING id, meta_profile_id, represented_profile_id
     ), membership AS (
@@ -306,7 +312,7 @@ export async function leaveMetaProfile(metaProfileId: string, memberProfileId: s
   const sql = await invitationDatabase();
   if (!sql) {
     const metaProfile = globalSocial.__socialState?.profiles.find((profile) => profile.id === metaProfileId && profile.kind === "meta");
-    if (!metaProfile || !profiles.some((profile) => profile.id === memberProfileId)) return null;
+    if (!metaProfile || !(metaProfile.members ?? []).includes(memberProfileId)) return null;
     metaProfile.members = (metaProfile.members ?? []).filter((id) => id !== memberProfileId);
     delete metaProfile.memberRoles?.[memberProfileId];
     if (!metaProfile.members.length) {

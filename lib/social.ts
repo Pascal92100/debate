@@ -857,6 +857,7 @@ export async function createSocialProfile(input: { accountId?: string; name: str
     : state.profiles.filter((item) => item.name.trim().toLocaleLowerCase() === normalizedPseudo);
   if (duplicate.length) throw new Error("This pseudonym is already in use. Choose another one.");
   if (input.dynamicLocationEnabled && !input.dynamicLocationCircleId) throw new Error("Choose a Circle for dynamic location.");
+  if (input.kind === "meta" && new Set(input.members ?? []).size !== 1) throw new Error("Choose the profile that will represent you in this meta-profile.");
   const profile: SocialProfile = {
     id: `profile_${crypto.randomUUID()}`,
     accountId,

@@ -1,10 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
-export function LeaveMetaProfileButton({ metaProfileId, memberProfileId, metaProfileName, returnTo = "/circle/meta-profiles" }: { metaProfileId: string; memberProfileId: string; metaProfileName: string; returnTo?: string }) {
-  const router = useRouter();
+export function LeaveMetaProfileButton({ metaProfileId, memberProfileId, metaProfileName }: { metaProfileId: string; memberProfileId: string; metaProfileName: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -19,8 +17,7 @@ export function LeaveMetaProfileButton({ metaProfileId, memberProfileId, metaPro
       setBusy(false);
       return;
     }
-    router.replace(result.deletedMetaProfile ? "/circle/meta-profiles" : returnTo);
-    router.refresh();
+    window.location.assign("/circle/meta-profiles");
   }
 
   return <div className="public-meta-leave-control">

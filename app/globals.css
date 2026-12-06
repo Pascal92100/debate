@@ -233,6 +233,9 @@ h1, .serif { font-family: "Newsreader", Georgia, serif; font-weight: 500; }
 .profile-context-bar { gap: 10px; padding: 8px 10px; }
 .profile-context-copy { display: flex; min-width: 0; align-items: baseline; gap: 5px; }
 .profile-context-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-context-active { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.profile-context-active a { display: inline-flex; align-items: center; gap: 5px; color: inherit; text-decoration: none; }
+.profile-context-active .social-avatar { width: 24px; height: 24px; font-size: 10px; }
 .profile-avatar-editor { display: flex; min-width: 0; align-items: center; gap: 10px; }
 .profile-context-bar .profile-live-avatar { width: 56px; height: 56px; font-size: 16px; }
 .profile-context-bar .editable-avatar-side { gap: 3px; }

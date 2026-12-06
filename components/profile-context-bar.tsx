@@ -11,6 +11,6 @@ export function ProfileContextBar({ profile, profiles, allowAvatarEdit = false }
     {allowAvatarEdit
       ? <ProfileAvatarEditor profileId={profile.id} profileName={profile.name} initialAvatarUrl={profile.avatarUrl}><div className="profile-context-copy"><span>{profile.kind === "meta" ? "Meta-profile" : "Profile"}:</span><strong>{profile.name}</strong></div></ProfileAvatarEditor>
       : <><EntityAvatar className="social-avatar profile-context-avatar" name={profile.name} avatarUrl={profile.avatarUrl} fallback={profile.avatar} /><div className="profile-context-copy"><span>{profile.kind === "meta" ? "Meta-profile" : "Profile"}:</span><strong>{profile.name}</strong></div></>}
-    {own.length > 0 && <span>· your {own.length > 1 ? "profiles" : "profile"}: {own.map((member, index) => <span key={member.id}>{index > 0 && ", "}<Link href={`/circle/profiles/${encodeURIComponent(member.id)}`}><strong>{member.name}</strong></Link></span>)}</span>}
+    {own.length > 0 && <span className="profile-context-active">· Active profile: {own.map((member, index) => <Link href={`/circle/profiles/${encodeURIComponent(member.id)}`} key={member.id}>{index > 0 && ", "}<EntityAvatar className="social-avatar profile-context-avatar" name={member.name} avatarUrl={member.avatarUrl} fallback={member.avatar} /><strong>{member.name}</strong></Link>)}</span>}
   </div>;
 }

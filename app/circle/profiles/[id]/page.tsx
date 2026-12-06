@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { DeleteEntityButton } from "@/components/delete-entity-button";
 import { EntityAvatar } from "@/components/avatar-picker";
 import { MetaProfileMembers } from "@/components/meta-profile-members";
+import { ProfileContextBar } from "@/components/profile-context-bar";
 import { PublicProfileView } from "@/components/public-profile-view";
 import { isPersistentStore } from "@/lib/debates";
 import { getSessionAccountId } from "@/lib/auth";
@@ -25,7 +26,7 @@ export default async function CircleProfilePage({ params, searchParams }: { para
   const isOwner = Boolean(profile && accountId && profile.accountId === accountId);
   const publicPreview = isOwner && query.view === "public";
   if (!isOwner || publicPreview) {
-    const viewerProfiles = profiles.filter((item) => item.kind === "individual" && item.accountId === accountId).map(({ id, name }) => ({ id, name }));
+    const viewerProfiles = profiles.filter((item) => item.kind === "individual" && item.accountId === accountId).map(({ id, name, avatarUrl }) => ({ id, name, avatarUrl }));
     const explicitSourceProfile = profiles.find((item) => item.id === query.from && item.kind === "individual" && item.accountId === accountId);
     const joinedRepresentative = profile?.kind === "meta"
       ? profile.members?.map((memberId) => profiles.find((item) => item.id === memberId && item.kind === "individual" && item.accountId === accountId)).find(Boolean)
@@ -70,6 +71,7 @@ export default async function CircleProfilePage({ params, searchParams }: { para
   return <main className="social-shell social-directory-shell">
     <div className="social-page-heading"><div><p className="eyebrow">Circles</p><h1>{profile.kind === "individual" ? "Profile" : "Meta-profile"}</h1></div><div className="description-heading-actions">{((profile.visibility === "all" && profile.socialDistance === 0) || (profile.kind === "meta" && previewIdentityProfileId)) && <Link className="button-secondary" href={`/circle/profiles/${encodeURIComponent(profile.id)}?view=public${previewIdentityProfileId ? `&from=${encodeURIComponent(previewIdentityProfileId)}` : ""}&returnTo=${encodeURIComponent(`/circle/profiles/${profile.id}`)}`}>Preview public view</Link>}<Link className="back-link" href="/circle">← Account</Link></div></div>
     {!persistent && <p className="notice social-notice">This profile's contributions are temporary without DATABASE_URL.</p>}
+    {profile.kind === "meta" && <ProfileContextBar profile={profile} profiles={profiles} />}
     <section className="profile-detail-header"><EntityAvatar className="social-avatar social-avatar-large" name={profile.name} avatarUrl={profile.avatarUrl} href={`/circle/profiles/${encodeURIComponent(profile.id)}?view=public&from=${encodeURIComponent(previewIdentityProfileId ?? profile.id)}&returnTo=${encodeURIComponent(`/circle/profiles/${profile.id}`)}`} /><div><h2>{profile.name}</h2><p>{profile.kind === "individual" ? "Individual profile" : `${profile.category} (Meta-profile)`}</p><p>{profile.bio}</p></div></section>
     {profile.kind !== "individual" && <MetaProfileMembers metaProfileId={profile.id} members={metaMembers} canInvite={canInvite} viewerProfileId={metaMembers.find((member) => member.isOwn)?.id} returnTo={`/circle/profiles/${encodeURIComponent(profile.id)}`} />}
     {relatedMetaProfiles.length > 0 && <section className="profile-members"><div className="account-section-heading"><div><p className="eyebrow">Shared identities</p><h2>Meta-profiles this profile belongs to</h2></div><span>{relatedMetaProfiles.length}</span></div><div className="account-profile-list">{relatedMetaProfiles.map((metaProfile) => <Link className="account-profile-row" href={`/circle/profiles/${encodeURIComponent(metaProfile.id)}?view=public&from=${encodeURIComponent(profile.id)}&returnTo=${encodeURIComponent(`/circle/profiles/${profile.id}`)}`} key={metaProfile.id}><EntityAvatar className="social-avatar" name={metaProfile.name} avatarUrl={metaProfile.avatarUrl} fallback={metaProfile.avatar} /><span><strong>{metaProfile.name}</strong><small>{metaProfile.category} · Meta-profile</small></span><span className="account-profile-row-arrow">→</span></Link>)}</div></section>}
