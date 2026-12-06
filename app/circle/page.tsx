@@ -2,11 +2,12 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DeleteEntityButton } from "@/components/delete-entity-button";
 import { AccountHelpGuide } from "@/components/account-help-guide";
+import { MetaProfilesRequireProfile } from "@/components/meta-profiles-require-profile";
 import { SignOutButton } from "@/components/sign-out-button";
 import { AccountSocialDistanceDebug } from "@/components/account-social-distance-debug";
 import { listAccountSocialDistances } from "@/lib/account-social-distance";
 import { isPersistentStore } from "@/lib/debates";
-import { getAccount, getSessionAccountId, getUnreadAlertCount } from "@/lib/social";
+import { getAccount, getSessionAccountId, getUnreadAlertCount, listProfilesCached } from "@/lib/social";
 
 export const dynamic = "force-dynamic";
 
@@ -25,12 +26,14 @@ export default async function CircleAccountPage() {
   const persistent = await isPersistentStore();
   const accountId = persistent ? await getSessionAccountId() : undefined;
   if (persistent && !accountId) redirect("/login");
-  const [account, unreadAlerts, accountDistances] = await Promise.all([
+  const [account, unreadAlerts, accountDistances, profiles] = await Promise.all([
     getAccount(accountId ?? undefined),
     getUnreadAlertCount(accountId ?? undefined),
-    listAccountSocialDistances(accountId ?? undefined)
+    listAccountSocialDistances(accountId ?? undefined),
+    listProfilesCached()
   ]);
   if (!account) redirect("/setup");
+  const hasIndividualProfile = profiles.some((profile) => profile.kind === "individual" && profile.accountId === account.id);
 
   return <main className="circle-account-shell">
     <header className="circle-account-header">
@@ -47,7 +50,7 @@ export default async function CircleAccountPage() {
 
     <section className="account-choice-section">
       <div className="account-section-heading"><div><p className="eyebrow">Account</p><h2>Your choices</h2></div></div>
-      <div className="account-choice-grid">{accountChoices.map((choice) => <Link className="account-choice" href={choice.href} key={choice.title}><span className="account-choice-icon">{choice.icon}{choice.title === "Alerts" && unreadAlerts > 0 && <span className="account-alert-badge" aria-label={`${unreadAlerts} alerts`}>{unreadAlerts}</span>}</span><span><strong>{choice.title}</strong><small>{choice.description}</small></span><span className="account-choice-arrow">→</span></Link>)}</div>
+      <div className="account-choice-grid">{accountChoices.map((choice) => choice.title === "Meta-Profiles" && !hasIndividualProfile ? <MetaProfilesRequireProfile key={choice.title} /> : <Link className="account-choice" href={choice.href} key={choice.title}><span className="account-choice-icon">{choice.icon}{choice.title === "Alerts" && unreadAlerts > 0 && <span className="account-alert-badge" aria-label={`${unreadAlerts} alerts`}>{unreadAlerts}</span>}</span><span><strong>{choice.title}</strong><small>{choice.description}</small></span><span className="account-choice-arrow">→</span></Link>)}</div>
     </section>
     <AccountSocialDistanceDebug rows={accountDistances} />
     {persistent && <DeleteEntityButton endpoint="/api/account" label="Delete my account" confirmation="Permanently delete your account and all of its profiles and content? This cannot be undone." redirectTo="/" />}
