@@ -999,8 +999,7 @@ export async function addOwnCircleMember(circleId: string, profileId: string) {
     const owner = circle && state.profiles.find((profile) => profile.id === circle.ownerProfileId);
     if (!circle || !owner || owner.accountId !== "account-demo" || !target) return false;
     const existing = new Set(circle.memberProfileIds ?? [circle.ownerProfileId]);
-    const direct = owner.accountId === target.accountId || state.circles.some((item) => item.memberProfileIds?.includes(owner.id) && item.memberProfileIds.includes(target.id));
-    if (!direct) return false;
+    if (owner.id === target.id) return false;
     existing.add(target.id);
     circle.memberProfileIds = [...existing];
     circle.memberCount = existing.size;
@@ -1012,12 +1011,8 @@ export async function addOwnCircleMember(circleId: string, profileId: string) {
     SELECT c.id, target.id, 'member', 'active' FROM circles c
     JOIN profiles owner ON owner.id = c.owner_profile_id AND owner.account_id = ${accountId}
     JOIN profiles target ON target.id = ${profileId}
-    WHERE c.id = ${circleId} AND target.id <> owner.id AND (
-      target.account_id = ${accountId}
-      OR EXISTS (SELECT 1 FROM profile_follows f WHERE f.status = 'active' AND ((f.follower_profile_id = owner.id AND f.followed_profile_id = target.id) OR (f.follower_profile_id = target.id AND f.followed_profile_id = owner.id)))
-      OR EXISTS (SELECT 1 FROM circle_members mine JOIN circle_members theirs ON theirs.circle_id = mine.circle_id WHERE mine.profile_id = owner.id AND theirs.profile_id = target.id AND mine.status = 'active' AND theirs.status = 'active')
-      OR EXISTS (SELECT 1 FROM meta_profile_members mine JOIN meta_profile_members theirs ON theirs.meta_profile_id = mine.meta_profile_id WHERE mine.member_profile_id = owner.id AND theirs.member_profile_id = target.id)
-    ) ON CONFLICT (circle_id, profile_id) DO UPDATE SET status = 'active' RETURNING profile_id`;
+    WHERE c.id = ${circleId} AND target.id <> owner.id AND target.kind = 'individual'
+    ON CONFLICT (circle_id, profile_id) DO UPDATE SET status = 'active' RETURNING profile_id`;
   return rows.length > 0;
 }
 

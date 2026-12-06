@@ -32,10 +32,11 @@ type StatusState = Record<string, { counts: Record<string, number>; selected: st
 const ReportContext = createContext<{ reports: DebateReportState; toggle: (messageId: string, reason: string) => void; statuses: StatusState; toggleStatus: (argumentId: string, status: string) => Promise<StatusState[string] | null>; evaluations: EvaluationState; toggleEvaluation: (argumentId: string, value: string) => void; filtering: boolean; profileId?: string }>({ reports: {}, toggle: () => {}, statuses: {}, toggleStatus: async () => null, evaluations: {}, toggleEvaluation: () => {}, filtering: false });
 const FocusContext = createContext<{ focusId: string | null; ancestors: Set<string>; commentVisible: (node: Comment) => boolean; paragraphVisible: (id: string, parentId: string, parentReplyTo?: string) => boolean; toggle: (id: string) => void }>({ focusId: null, ancestors: new Set(), commentVisible: () => true, paragraphVisible: () => true, toggle: () => {} });
 
-function ArgumentMenus({ id, text, locked = false, onReply, onEdit, onFork }: { id: string; text: string; locked?: boolean; onReply?: () => void; onEdit?: () => void; onFork?: (debateId: string) => void }) {
+function ArgumentMenus({ id, text, shareDebateId, locked = false, onReply, onEdit, onFork }: { id: string; text: string; shareDebateId?: string; locked?: boolean; onReply?: () => void; onEdit?: () => void; onFork?: (debateId: string) => void }) {
   const { reports, toggle, statuses, toggleStatus, evaluations, toggleEvaluation } = useContext(ReportContext);
   const [activeMenu, setActiveMenu] = useState<"chooser" | "reactions" | "status" | "actions" | null>(null);
   const [showReports, setShowReports] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState("");
   const status = statuses[id];
   const containerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -63,12 +64,30 @@ function ArgumentMenus({ id, text, locked = false, onReply, onEdit, onFork }: { 
     setActiveMenu((current) => current === menu ? null : menu);
     if (menu !== "actions") setShowReports(false);
   };
+  async function share() {
+    setActiveMenu(null);
+    setShareFeedback("");
+    try {
+      const url = shareDebateId ? new URL(`/debates/${encodeURIComponent(shareDebateId)}`, window.location.origin).href : null;
+      if (navigator.share) {
+        await navigator.share(url ? { url } : { title: "Debate argument", text });
+        setShareFeedback("Ready to share.");
+      } else {
+        await navigator.clipboard.writeText(url ?? text);
+        setShareFeedback(url ? "Debate link copied." : "Argument copied.");
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      setShareFeedback("Sharing is unavailable in this browser.");
+    }
+  }
   return <div className="argument-menus" ref={containerRef}>
     <button type="button" className="argument-actions-trigger" aria-expanded={activeMenu !== null} onClick={() => { setActiveMenu((current) => current ? null : "chooser"); setShowReports(false); }}>Actions</button>
     {activeMenu === "chooser" && <div className="argument-popover-panel argument-menu-chooser" role="group" aria-label="Choose an action"><button type="button" className="argument-menu-trigger" aria-label="Positive reactions" title="Positive reactions" onClick={() => toggleMenu("reactions")}>🙂</button><button type="button" className="argument-menu-trigger" aria-label="Argument status" title="Argument status" onClick={() => toggleMenu("status")}>🤔</button><button type="button" className="argument-menu-trigger" aria-label="Argument actions" title="Argument actions" onClick={() => toggleMenu("actions")}>🔧</button></div>}
     {activeMenu === "reactions" && <div className="argument-popover-panel" role="group" aria-label="Reactions"><strong>Reactions</strong>{argumentEvaluations.map(([icon, label]) => <button type="button" key={icon} disabled={locked} aria-pressed={evaluations[id]?.viewerEvaluation === icon} onClick={() => { toggleEvaluation(id, icon); setActiveMenu(null); }}><span>{icon}</span><span>{label}</span><small>{evaluations[id]?.counts[icon] ?? 0}</small></button>)}</div>}
     {activeMenu === "status" && <div className="argument-popover-panel" role="group" aria-label="Status"><strong>Status</strong>{argumentStatuses.map(([icon, label]) => <button type="button" key={icon} aria-pressed={status?.selected.includes(icon) ?? false} disabled={locked} onClick={async () => { setActiveMenu(null); if (icon === "✏️" && status?.editable) { onEdit?.(); return; } const updated = await toggleStatus(id, icon); if (icon === "🆕" && updated?.forkDebateId) { onFork?.(updated.forkDebateId); return; } if (icon === "✏️" && updated?.editable) onEdit?.(); }}><span>{icon}</span><span>{label}</span><small>{status?.counts[icon] ?? 0}</small></button>)}</div>}
-    {activeMenu === "actions" && <div className="argument-popover-panel argument-actions-panel" role="group" aria-label="Actions"><button type="button" aria-label="Reply" title="Reply" disabled={locked} onClick={() => { onReply?.(); setActiveMenu(null); }}>↩️<span>Reply</span></button><button type="button" aria-label="Share" title="Share" disabled={locked} onClick={async () => { setActiveMenu(null); try { if (navigator.share) await navigator.share({ title: "Debate argument", text }); else await navigator.clipboard.writeText(`${text}\n${window.location.href}#${id}`); } catch {} }}>🔁<span>Share</span></button><button type="button" aria-label="Report" title="Report" disabled={locked} aria-expanded={showReports} onClick={() => setShowReports((open) => !open)}>🚩<span>Report</span></button>{showReports && <div className="argument-report-list">{reportReasons.map(({ icon, label }) => { const reason = `${icon} ${label}`; return <button type="button" key={reason} disabled={locked} aria-pressed={reports[id]?.selected.includes(reason) ?? false} onClick={() => { toggle(id, reason); setActiveMenu(null); setShowReports(false); }}>{icon}<span>{label}</span><small>{reports[id]?.counts[reason] ?? 0}</small></button>; })}</div>}</div>}
+    {activeMenu === "actions" && <div className="argument-popover-panel argument-actions-panel" role="group" aria-label="Actions"><button type="button" aria-label="Reply" title="Reply" disabled={locked} onClick={() => { onReply?.(); setActiveMenu(null); }}>↩️<span>Reply</span></button><button type="button" aria-label="Share" title="Share" disabled={locked} onClick={() => void share()}>🔁<span>Share</span></button><button type="button" aria-label="Report" title="Report" disabled={locked} aria-expanded={showReports} onClick={() => setShowReports((open) => !open)}>🚩<span>Report</span></button>{showReports && <div className="argument-report-list">{reportReasons.map(({ icon, label }) => { const reason = `${icon} ${label}`; return <button type="button" key={reason} disabled={locked} aria-pressed={reports[id]?.selected.includes(reason) ?? false} onClick={() => { toggle(id, reason); setActiveMenu(null); setShowReports(false); }}>{icon}<span>{label}</span><small>{reports[id]?.counts[reason] ?? 0}</small></button>; })}</div>}</div>}
+    {shareFeedback && <span className="action-feedback" role="status">{shareFeedback}</span>}
   </div>;
 }
 
@@ -114,7 +133,7 @@ function ArgumentLine({ debateId, id, text, replies, ownedProfileIds, authorProf
   async function shareArgument() {
     try {
       if (navigator.share) await navigator.share({ title: "Debate argument", text });
-      else await navigator.clipboard.writeText(`${text}\n${window.location.href}#${id}`);
+      else await navigator.clipboard.writeText(text);
       setFeedback("Argument ready to share.");
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
@@ -264,7 +283,7 @@ export function ThreadView({ debate, debateAuthor, comments, ownedProfileIds = [
   return <ReplyDraftProvider><ReportContext.Provider value={{ reports, toggle: toggleReport, statuses, toggleStatus, evaluations: evaluationState, toggleEvaluation: evaluateArgument, filtering: safe || mode !== null, profileId: evaluatorProfileId }}><FocusContext.Provider value={{ ...focus, focusId, toggle: toggleFocus }}><section className={`thread-view${focusId ? " thread-focused" : ""}`} aria-label="Debate thread">
     <header className="debate-heading debate-heading-thread">
       <p className="eyebrow">Remember, one paragraph for one argument</p>
-      <div className="debate-title-with-actions">{statuses[debate.id]?.selected.includes("🆕") && statuses[debate.id]?.forkDebateId ? <h1 className="serif"><a href={`/debates/${encodeURIComponent(statuses[debate.id].forkDebateId!)}?profileId=${encodeURIComponent(authorProfileId)}`}>{debate.title}</a></h1> : <h1 className="serif">{debate.title}</h1>}{statuses[debate.id]?.locked ? <InlineArgumentBadges id={debate.id} /> : <><InlineArgumentBadges id={debate.id} /><ArgumentMenus id={debate.id} text={`${debate.title}\n${debate.content.join("\n")}`} onReply={() => document.getElementById(`reply-debate-${debate.id}`)?.click()} onFork={(forkId) => window.location.assign(`/debates/${encodeURIComponent(forkId)}?profileId=${encodeURIComponent(authorProfileId)}`)} /></>}</div>
+      <div className="debate-title-with-actions">{statuses[debate.id]?.selected.includes("🆕") && statuses[debate.id]?.forkDebateId ? <h1 className="serif"><a href={`/debates/${encodeURIComponent(statuses[debate.id].forkDebateId!)}?profileId=${encodeURIComponent(authorProfileId)}`}>{debate.title}</a></h1> : <h1 className="serif">{debate.title}</h1>}{statuses[debate.id]?.locked ? <InlineArgumentBadges id={debate.id} /> : <><InlineArgumentBadges id={debate.id} /><ArgumentMenus id={debate.id} text={debate.title} shareDebateId={debate.id} onReply={() => document.getElementById(`reply-debate-${debate.id}`)?.click()} onFork={(forkId) => window.location.assign(`/debates/${encodeURIComponent(forkId)}?profileId=${encodeURIComponent(authorProfileId)}`)} /></>}</div>
       <div className="debate-meta"><span className="debate-author-meta">Opened by {debateAuthor ? <Link href={`/circle/profiles/${encodeURIComponent(debateAuthor.id)}?view=public&from=${encodeURIComponent(authorProfileId)}&returnTo=${encodeURIComponent(`/debates/${debate.id}`)}`} aria-label={`View ${debateAuthor.name}'s public profile`}><EntityAvatar className="social-avatar debate-author-avatar" name={debateAuthor.name} avatarUrl={debateAuthor.avatarUrl} fallback={debateAuthor.avatar} /><strong>{debateAuthor.name}</strong></Link> : <strong>{debate.from || "Participant"}</strong>}</span><span>Starting point: <strong>{debate.start || "discussion"}</strong></span><span>Theme: <strong>{debate.theme === "economy-tech" ? "Economy / work / tech" : debate.theme || "—"}</strong></span><span>Mode: <strong>{debate.antiReaction ? "🐢 Slow mode" : "⚡ Normal"}</strong></span><span>Confidence: <strong>{debate.confidence ?? 0}%</strong> 💪</span><span>Icon: <strong>{debate.icon || "—"}</strong></span></div>
       {debate.sourcePostId && <a className="source-post-link" href={`/social#${encodeURIComponent(debate.sourcePostId)}`}>View original post in Circles →</a>}
     </header>
