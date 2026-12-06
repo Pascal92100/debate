@@ -37,6 +37,11 @@ export default async function CircleAccountPage() {
       <div className="account-header-actions"><span className="account-private">Private · Only you</span>{persistent && <SignOutButton />}</div>
     </header>
     {!persistent && <p className="notice social-notice">Demo account and network. Set DATABASE_URL to keep changes after a restart.</p>}
+    <section className="account-intro">
+      <p>Your account is completely private and invisible to others.</p>
+      <p>Create separate profiles for different areas of your life — friends &amp; acquaintances, professional life, dating, activism, and more.</p>
+      <p>Within each profile, create separate circles for different groups of relationships — family, friends, sports, community groups, and more.</p>
+    </section>
     <section className="account-identity">
       <span className="social-avatar account-avatar">{account.displayName.split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("")}</span>
       <div className="account-private-details"><p className="eyebrow">Private account</p><h1>{account.displayName}</h1>{account.nationalities.length > 0 && <p>Nationalities: {account.nationalities.join(" · ")}</p>}{account.birthdate && <p>Birth date: {new Date(`${account.birthdate}T12:00:00`).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })}</p>}{account.address && <p>Address: {account.address}</p>}{account.phone && <p>Phone: {account.phone}</p>}</div>

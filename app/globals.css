@@ -490,6 +490,8 @@ h1, .serif { font-family: "Newsreader", Georgia, serif; font-weight: 500; }
 .circle-wordmark .circle-brand-mark { border: 0; border-radius: 50%; background: var(--green); color: white; font-family: "Newsreader", Georgia, serif; font-size: 19px; }
 .circle-wordmark strong { font-weight: 700; }
 .account-private { color: var(--muted); font-size: 10px; }
+.account-intro { display: grid; gap: 6px; margin: 19px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.account-intro p { margin: 0; }
 .account-identity { display: flex; align-items: center; gap: 15px; margin: 19px 0 27px; padding: 18px; border: 1px solid var(--line); background: var(--surface); }
 .account-avatar { width: 54px; height: 54px; font-size: 20px; }
 .account-identity .eyebrow { margin: 0 0 3px; }
