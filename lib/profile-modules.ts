@@ -30,7 +30,7 @@ const demo: DemoModules = globalModules.__profileModules ??= {
   }))
 };
 
-async function ensureModuleSchema() {
+export async function ensureModuleSchema() {
   const sql = database();
   if (!sql) return null;
   await Promise.all([listProfiles(), listCircles()]);

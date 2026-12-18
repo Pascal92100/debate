@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 export async function PATCH(request: Request, { params }: { params: Promise<{ debateId: string; commentId: string }> }) {
   const { debateId, commentId } = await params;
   const body = await request.json().catch(() => null);
-  if (!body || typeof body.title !== "string" || body.title.trim().length < 2 || body.title.trim().length > 140 || typeof body.text !== "string") return NextResponse.json({ error: "Enter a reply title and text." }, { status: 400 });
+  if (!body || typeof body.title !== "string" || body.title.trim().length > 140 || typeof body.text !== "string") return NextResponse.json({ error: "Enter a valid reply title and text." }, { status: 400 });
   const persistent = await isPersistentStore();
   const accountId = persistent ? await getSessionAccountId() : "account-demo";
   const profile = (await listProfiles()).find((item) => item.kind === "individual" && item.accountId === accountId && (typeof body.profileId !== "string" || item.id === body.profileId));

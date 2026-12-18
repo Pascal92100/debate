@@ -3,6 +3,7 @@ import { neon } from "@neondatabase/serverless";
 import { getSessionAccountId } from "@/lib/auth";
 import fixture from "../debates.json";
 import type { MediaAttachment } from "@/lib/media";
+import { debateReplyRecipient } from "@/lib/debate-reply-recipient";
 
 export type Debate = {
   id: string;
@@ -269,7 +270,7 @@ function attachComment(debate: Debate, comment: Comment) {
   const rootReplyIds = new Set([debate.id, "p1"]);
   const rootId = (debate.children ?? []).some((child) => child.replyTo === "p1" || child.replyTo?.startsWith("p1-")) ? "p1" : debate.id;
   rootReplyIds.add(rootId);
-  const rootParagraphIds = new Set((debate.content ?? []).map((_, index) => rootId === "p1" ? `p1-${index + 1}` : `${rootId}-p-${index + 1}`));
+  const rootParagraphIds = new Set((debate.content ?? []).flatMap((text) => text.replace(/\r\n?/g, "\n").split("\n").map((paragraph) => paragraph.trim()).filter(Boolean)).map((_, index) => rootId === "p1" ? `p1-${index + 1}` : `${rootId}-p-${index + 1}`));
 
   const visit = (node: Debate | Comment): boolean => {
     if (node.id === comment.replyTo || ("paragraphs" in node && node.paragraphs.some((paragraph) => paragraph.id === comment.replyTo)) || (node === debate && (rootReplyIds.has(comment.replyTo) || rootParagraphIds.has(comment.replyTo)))) {
@@ -288,6 +289,8 @@ function attachComment(debate: Debate, comment: Comment) {
 export async function createComment(debateId: string, input: { replyTo: string; text: string; title?: string; author?: string; profileId?: string; evaluation?: string; media?: MediaAttachment[] }) {
   const debate = await getDebate(debateId);
   if (!debate) return null;
+  const recipient = debateReplyRecipient(debate, input.replyTo);
+  if (!recipient.found) return null;
   const paragraphTexts = input.text.replace(/\r\n?/g, "\n").split("\n").map((text) => text.trim()).filter(Boolean);
   const persistent = await isPersistentStore();
   const sql = persistent ? database() : null;
@@ -316,19 +319,32 @@ export async function createComment(debateId: string, input: { replyTo: string; 
     authorProfileId,
     authorAvatarUrl,
     confidence: 50,
-    title: input.title?.trim() || paragraphTexts[0]?.slice(0, 72) || "Reply",
+    title: input.title?.trim() ?? "",
     evaluation: input.evaluation,
     paragraphs: paragraphTexts.map((text) => ({ id: `paragraph_${crypto.randomUUID().slice(0, 8)}`, text })),
     replyTo: input.replyTo,
     children: [],
     media: input.media ?? []
   };
+  const alertPayload = { title: "New debate reply", message: `${author} replied to you in a debate.`, href: `/debates/${encodeURIComponent(debateId)}?profileId=${encodeURIComponent(recipient.profileId ?? "")}` };
+  const shouldAlert = Boolean(recipient.profileId && recipient.profileId !== authorProfileId);
   if (sql) {
-    await sql`INSERT INTO debate_comments (id, debate_id, reply_to, author_profile_id, payload) VALUES (${comment.id}, ${debateId}, ${comment.replyTo}, ${comment.authorProfileId}, ${JSON.stringify(comment)}::jsonb)`;
+    if (shouldAlert) {
+      const { ensureModuleSchema } = await import("@/lib/profile-modules");
+      await ensureModuleSchema();
+      await sql.transaction([
+        sql`INSERT INTO debate_comments (id, debate_id, reply_to, author_profile_id, payload) VALUES (${comment.id}, ${debateId}, ${comment.replyTo}, ${comment.authorProfileId}, ${JSON.stringify(comment)}::jsonb)`,
+        sql`INSERT INTO alerts (id, profile_id, kind, payload) VALUES (${`alert_${crypto.randomUUID()}`}, ${recipient.profileId!}, 'debate_reply', ${JSON.stringify(alertPayload)}::jsonb)`
+      ]);
+    } else await sql`INSERT INTO debate_comments (id, debate_id, reply_to, author_profile_id, payload) VALUES (${comment.id}, ${debateId}, ${comment.replyTo}, ${comment.authorProfileId}, ${JSON.stringify(comment)}::jsonb)`;
   } else {
     attachComment(debate, comment);
     const index = store.debates.findIndex((entry) => entry.id === debateId);
     if (index >= 0) store.debates[index] = debate;
+    if (shouldAlert) {
+      const { createProfileAlert } = await import("@/lib/profile-modules");
+      await createProfileAlert(recipient.profileId!, "debate_reply", alertPayload);
+    }
   }
   return comment;
 }

@@ -121,7 +121,7 @@ export function CommentForm({ debateId, replyTo, controlId, compactTrigger = fal
       </button>
       {isOpen && <form className="comment-form" onSubmit={submit}>
         <div className="comment-form-heading"><h3>Your reply</h3><button className="text-action" type="button" onClick={() => setIsOpen(false)}>Close</button></div>
-        <label className="reply-title-field">Reply title<input name="title" required minLength={2} maxLength={140} placeholder="Summarize your reply" value={draft.title} onChange={(event) => updateDraft({ title: event.target.value })} /></label>
+        <label className="reply-title-field">Reply title (optional)<input name="title" maxLength={140} placeholder="Summarize your reply" value={draft.title} onChange={(event) => updateDraft({ title: event.target.value })} /></label>
         <textarea name="text" maxLength={3000} aria-label="Your reply" placeholder="Write your reply…" value={draft.text} onChange={(event) => updateDraft({ text: event.target.value })} />
         <MediaPicker profileId={profileId} media={draft.media} onChange={(media) => updateDraft({ media })} compact />
         <fieldset className="evaluation-picker" ref={evaluationRef}>
